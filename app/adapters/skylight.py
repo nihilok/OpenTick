@@ -70,6 +70,7 @@ class SkylightAdapter:
         self.secret_ref = secret_ref
         self.config_json = config_json
         self.frame_id = str(config_json.get("frame_id", "")).strip()
+        self.default_category_id = str(config_json.get("default_category_id", "")).strip() or None
         self.user_category_map: dict[str, str] = {
             str(k): str(v) for k, v in dict(config_json.get("user_category_map", {})).items()
         }
@@ -108,7 +109,7 @@ class SkylightAdapter:
         assignee_id = payload.get("assignee_id")
         category_id = (
             self.user_category_map.get(str(assignee_id)) if assignee_id is not None else None
-        )
+        ) or self.default_category_id
 
         try:
             if remote_id is None:
