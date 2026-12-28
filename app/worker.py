@@ -11,7 +11,8 @@ from app.adapters.base import BoardAdapter, BoardAuthError
 from app.adapters.skylight import resolve_adapter
 from app.config import get_settings
 from app.db import get_session_factory
-from app.models import ExternalLink, IntegrationConnection, SyncOutbox
+from app.models import ExternalLink, IntegrationConnection, SyncOutbox, Task
+from app.sync_outbox import compute_task_payload_hash
 
 logger = logging.getLogger("opentick.worker")
 
@@ -176,15 +177,114 @@ def process_outbox_batch(
     )
 
 
-def run_forever(*, poll_interval: float = 5.0) -> None:
+def pull_inbound_completions(
+    db: Session,
+    *,
+    adapter_resolver: AdapterResolver | None = None,
+    now: dt.datetime | None = None,
+    window_days: int = 7,
+) -> int:
+    """Pull remote 'complete' states back into local tasks without echo loops."""
+    current = now if now is not None else dt.datetime.now(dt.UTC)
+    resolver = adapter_resolver if adapter_resolver is not None else _default_resolver
+    after = (current.date() - dt.timedelta(days=window_days)).isoformat()
+    before = (current.date() + dt.timedelta(days=window_days)).isoformat()
+
+    connections = list(
+        db.execute(
+            select(IntegrationConnection).where(
+                IntegrationConnection.enabled.is_(True),
+                IntegrationConnection.auth_state == "ok",
+                IntegrationConnection.provider == "skylight",
+            )
+        )
+        .scalars()
+        .all()
+    )
+    updated_count = 0
+    for conn in connections:
+        links = list(
+            db.execute(
+                select(ExternalLink).where(
+                    ExternalLink.household_id == conn.household_id,
+                    ExternalLink.connection_id == conn.id,
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not links:
+            continue
+        adapter = resolver(conn)
+        list_statuses = getattr(adapter, "list_statuses", None)
+        if not callable(list_statuses):
+            continue
+        try:
+            remote_statuses: dict[str, str] = list_statuses(after=after, before=before)
+        except BoardAuthError as exc:
+            logger.warning(
+                "Auth circuit breaker tripped during inbound pull for %s: %s",
+                conn.id,
+                exc,
+            )
+            conn.auth_state = "needs_reauth"
+            continue
+        except Exception as exc:
+            logger.warning("Inbound pull error for %s: %s", conn.id, exc)
+            continue
+
+        for link in links:
+            if remote_statuses.get(link.remote_id) != "complete":
+                continue
+            task = db.execute(
+                select(Task).where(
+                    Task.household_id == conn.household_id,
+                    Task.id == link.local_task_id,
+                )
+            ).scalar_one_or_none()
+            if task is None or task.status == "done":
+                continue
+            task.status = "done"
+            task.updated_at = current
+            task.payload_hash = compute_task_payload_hash(
+                title=task.title,
+                notes=task.notes,
+                status=task.status,
+                due_date=task.due_date,
+                list_id=task.list_id,
+                assignee_id=task.assignee_id,
+                visibility=task.visibility,
+                urgency=task.urgency,
+                importance=task.importance,
+            )
+            link.last_hash = task.payload_hash
+            link.last_synced = current
+            updated_count += 1
+
+    db.commit()
+    return updated_count
+
+
+def run_forever(*, poll_interval: float = 5.0, inbound_interval: float = 30.0) -> None:
     """Poll sync_outbox indefinitely (run with single replica for Skylight safety)."""
     factory = get_session_factory()
-    logger.info("Starting OpenTick sync-worker (poll_interval=%.1fs)", poll_interval)
+    last_inbound = 0.0
+    logger.info(
+        "Starting OpenTick sync-worker (poll_interval=%.1fs, inbound_interval=%.1fs)",
+        poll_interval,
+        inbound_interval,
+    )
     while True:
         with factory() as db:
             result = process_outbox_batch(db)
             if result.claimed > 0:
                 logger.info("Processed outbox batch: %s", result)
+            now_mono = time.monotonic()
+            if now_mono - last_inbound >= inbound_interval:
+                pulled = pull_inbound_completions(db)
+                last_inbound = now_mono
+                if pulled > 0:
+                    logger.info("Pulled %d inbound completion(s) from Skylight", pulled)
         time.sleep(poll_interval)
 
 

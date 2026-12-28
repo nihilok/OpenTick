@@ -153,6 +153,28 @@ class SkylightAdapter:
                 raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
             raise
 
+    def list_statuses(self, *, after: str, before: str) -> dict[str, str]:
+        """Return ``{remote_id: status}`` for Skylight chores in the date window."""
+        client = self._get_client()
+        frame_id = self._resolve_frame_id(client)
+        try:
+            chores = client.list_chores(frame_id, after=after, before=before)
+        except Exception as exc:
+            if self._is_auth_error(exc):
+                raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
+            raise
+        statuses: dict[str, str] = {}
+        for item in chores:
+            if not isinstance(item, dict):
+                continue
+            raw_attrs = item.get("attributes")
+            attrs = raw_attrs if isinstance(raw_attrs, dict) else {}
+            status = str(attrs.get("status", "")).strip()
+            raw_id = item.get("id")
+            if raw_id is not None and status:
+                statuses[str(raw_id)] = status
+        return statuses
+
 
 class GoogleCalendarAdapter:
     """Seam for Google Calendar two-way bridge."""

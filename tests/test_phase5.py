@@ -354,3 +354,38 @@ def test_skylight_mfa_form_extract_and_token_refresh(tmp_path: Any) -> None:
     reloaded = load_or_refresh_token_payload(token_file, now=1200.0)
     assert reloaded["access_token"] == "new-from-refresh-1"
     assert reloaded["refresh_token"] == "refresh-2"
+
+
+def test_pull_inbound_completions_marks_task_done_without_echo(db_session: Session) -> None:
+    from app.worker import pull_inbound_completions
+
+    hh, _user, task, conn = _seed_task_and_connection(db_session)
+    now = dt.datetime(2026, 12, 28, 12, 0, tzinfo=dt.UTC)
+    link = ExternalLink(
+        household_id=hh.id,
+        connection_id=conn.id,
+        provider="skylight",
+        local_task_id=task.id,
+        remote_id="sky-42",
+        last_hash="h1",
+        last_synced=now,
+    )
+    db_session.add(link)
+    db_session.commit()
+
+    class _StatusAdapter(RecordingAdapter):
+        def list_statuses(self, *, after: str, before: str) -> dict[str, str]:
+            return {"sky-42": "complete"}
+
+    updated = pull_inbound_completions(
+        db_session,
+        adapter_resolver=lambda _c: _StatusAdapter(),
+        now=now,
+    )
+    assert updated == 1
+    db_session.refresh(task)
+    db_session.refresh(link)
+    assert task.status == "done"
+    assert link.last_hash == task.payload_hash
+    # No echo row inserted into sync_outbox
+    assert db_session.execute(select(SyncOutbox)).all() == []
