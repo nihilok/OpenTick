@@ -1,10 +1,10 @@
 import datetime as dt
 import uuid
 from dataclasses import dataclass
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -17,6 +17,14 @@ class RequestContext:
     user_id: uuid.UUID
     household_id: uuid.UUID
     role: str
+
+
+def visibility_clause(model: Any, ctx: RequestContext) -> ColumnElement[bool]:
+    """Enforce household scoping and private/household visibility."""
+    return and_(
+        model.household_id == ctx.household_id,
+        or_(model.visibility == "household", model.owner_id == ctx.user_id),
+    )
 
 
 def _extract_bearer_token(authorization: str | None) -> str:
