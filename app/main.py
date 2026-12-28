@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.routers import (
     auth,
+    calendar,
     habits,
     health,
     household,
@@ -35,6 +36,7 @@ def create_app() -> FastAPI:
     app.include_router(tags.router)
     app.include_router(tasks.router)
     app.include_router(matrix.router)
+    app.include_router(calendar.router)
     app.include_router(habits.router)
     app.include_router(imports.router)
     app.include_router(integrations.router)

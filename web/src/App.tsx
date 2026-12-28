@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, getStoredToken, setStoredToken } from "./api/client";
 import { AppShell, type NavTab } from "./components/AppShell";
 import { AuthView } from "./features/AuthView";
+import { CalendarView } from "./features/CalendarView";
 import { HabitsView } from "./features/HabitsView";
 import { MatrixView } from "./features/MatrixView";
 import { SettingsView } from "./features/SettingsView";
@@ -79,6 +80,7 @@ export function App() {
     >
       {activeTab === "tasks" && <TasksView />}
       {activeTab === "matrix" && <MatrixView />}
+      {activeTab === "calendar" && <CalendarView />}
       {activeTab === "habits" && <HabitsView />}
       {activeTab === "settings" && <SettingsView role={me.role} />}
     </AppShell>

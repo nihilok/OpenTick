@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   CheckSquare,
   Flame,
   Grid2X2,
@@ -11,7 +12,7 @@ import type { ReactNode } from "react";
 import type { AuthMeResponse } from "../api/client";
 import * as s from "./AppShell.css";
 
-export type NavTab = "tasks" | "matrix" | "habits" | "settings";
+export type NavTab = "tasks" | "matrix" | "calendar" | "habits" | "settings";
 
 interface AppShellProps {
   activeTab: NavTab;
@@ -26,6 +27,7 @@ interface AppShellProps {
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof CheckSquare }[] = [
   { id: "tasks", label: "Tasks", icon: CheckSquare },
   { id: "matrix", label: "Matrix", icon: Grid2X2 },
+  { id: "calendar", label: "Calendar", icon: CalendarDays },
   { id: "habits", label: "Habits", icon: Flame },
   { id: "settings", label: "Sync & Import", icon: Settings },
 ];

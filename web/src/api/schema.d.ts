@@ -75,6 +75,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calendar Events */
+        get: operations["list_calendar_events_calendar_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/habits": {
         parameters: {
             query?: never;
@@ -402,6 +419,34 @@ export interface components {
             scope: string;
             /** Username */
             username: string;
+        };
+        /** CalendarEventResponse */
+        CalendarEventResponse: {
+            /** All Day */
+            all_day: boolean;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** End */
+            end: string;
+            /**
+             * Html Link
+             * @default
+             */
+            html_link: string;
+            /** Id */
+            id: string;
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /** Start */
+            start: string;
+            /** Summary */
+            summary: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1047,6 +1092,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendar_events_calendar_events_get: {
+        parameters: {
+            query?: {
+                after?: string | null;
+                before?: string | null;
+            };
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEventResponse"][];
                 };
             };
             /** @description Validation Error */

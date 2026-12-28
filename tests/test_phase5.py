@@ -452,3 +452,92 @@ def test_gcal_adapter_and_token_refresh_offline(tmp_path: Any, monkeypatch: Any)
     adapter.complete(evt_id)
     adapter.delete(evt_id)
     assert [m for m, _ in requests_seen] == ["POST", "PATCH", "PATCH", "DELETE"]
+
+
+def test_gcal_push_tasks_gated_by_default_and_list_events(
+    db_session: Session, tmp_path: Any, monkeypatch: Any
+) -> None:
+    import httpx
+
+    from app.adapters.gcal_auth import save_gcal_tokens
+    from app.adapters.google_calendar import GoogleCalendarAdapter
+    from app.sync_outbox import enqueue_outbox_for_connections
+
+    hh = Household(name="GCal Home")
+    user = User(email="g@example.com", display_name="G")
+    db_session.add_all([hh, user])
+    db_session.flush()
+    task = Task(household_id=hh.id, owner_id=user.id, title="No GCal push", payload_hash="h1")
+    gcal_conn = IntegrationConnection(
+        household_id=hh.id,
+        provider="google_calendar",
+        secret_ref="GCAL_CLIENT_ID",
+        config_json={"calendar_id": "primary"},
+        enabled=True,
+        auth_state="ok",
+    )
+    db_session.add_all([task, gcal_conn])
+    db_session.commit()
+
+    # Default push_tasks is false -> nothing enqueued
+    enqueued = enqueue_outbox_for_connections(
+        db_session,
+        household_id=hh.id,
+        entity_id=task.id,
+        op="upsert",
+        payload_hash="h1",
+        payload_json={"id": str(task.id)},
+    )
+    assert enqueued == 0
+
+    # When opted in with push_tasks=true -> enqueues cleanly
+    gcal_conn.config_json = {"calendar_id": "primary", "push_tasks": True}
+    db_session.commit()
+    enqueued = enqueue_outbox_for_connections(
+        db_session,
+        household_id=hh.id,
+        entity_id=task.id,
+        op="upsert",
+        payload_hash="h1",
+        payload_json={"id": str(task.id)},
+    )
+    assert enqueued == 1
+
+    # list_events parses all-day & timed events and skips cancelled
+    token_file = tmp_path / "gcal.json"
+    save_gcal_tokens(token_file, access_token="tok", refresh_token="r", expires_at=9999999999.0)
+    monkeypatch.setenv("GCAL_CLIENT_ID", "cid")
+    monkeypatch.setenv("GCAL_CLIENT_SECRET", "csec")
+
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "id": "e1",
+                        "summary": "School trip",
+                        "start": {"date": "2026-12-29"},
+                        "end": {"date": "2026-12-30"},
+                        "location": "Museum",
+                    },
+                    {
+                        "id": "e2",
+                        "summary": "Dentist",
+                        "start": {"dateTime": "2026-12-30T14:00:00Z"},
+                        "end": {"dateTime": "2026-12-30T15:00:00Z"},
+                    },
+                    {"id": "e3", "status": "cancelled", "summary": "Ignore"},
+                ]
+            },
+        )
+
+    adapter = GoogleCalendarAdapter(
+        token_path=token_file,
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    events = adapter.list_events(after="2026-12-28", before="2027-01-11")
+    assert [e["id"] for e in events] == ["e1", "e2"]
+    assert events[0]["all_day"] is True
+    assert events[0]["location"] == "Museum"
+    assert events[1]["all_day"] is False

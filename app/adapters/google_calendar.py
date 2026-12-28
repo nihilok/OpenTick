@@ -84,6 +84,53 @@ class GoogleCalendarAdapter:
             raise BoardAuthError(f"Google Calendar auth rejected (HTTP {resp.status_code})")
         return resp
 
+    def list_events(self, *, after: str, before: str) -> list[dict[str, Any]]:
+        """List events from Google Calendar within ``[after, before]`` (YYYY-MM-DD)."""
+        headers = self._auth_headers()
+        url = f"{GCAL_API_BASE}/calendars/{self.calendar_id}/events"
+        params = {
+            "singleEvents": "true",
+            "orderBy": "startTime",
+            "timeMin": f"{after}T00:00:00Z",
+            "timeMax": f"{before}T23:59:59Z",
+            "maxResults": "250",
+        }
+        if self._http_client is not None:
+            resp = self._http_client.get(url, headers=headers, params=params)
+        else:
+            with httpx.Client(timeout=30.0) as client:
+                resp = client.get(url, headers=headers, params=params)
+        if resp.status_code in {401, 403}:
+            raise BoardAuthError(f"Google Calendar auth rejected (HTTP {resp.status_code})")
+        resp.raise_for_status()
+        items = resp.json().get("items", [])
+        events: list[dict[str, Any]] = []
+        for item in items:
+            if not isinstance(item, dict) or item.get("status") == "cancelled":
+                continue
+            raw_start = item.get("start")
+            start_obj = raw_start if isinstance(raw_start, dict) else {}
+            raw_end = item.get("end")
+            end_obj = raw_end if isinstance(raw_end, dict) else {}
+            all_day = "date" in start_obj
+            start_val = str(start_obj.get("date") or start_obj.get("dateTime") or "")
+            end_val = str(end_obj.get("date") or end_obj.get("dateTime") or "")
+            if not start_val:
+                continue
+            events.append(
+                {
+                    "id": str(item.get("id", "")),
+                    "summary": str(item.get("summary") or "(Untitled event)"),
+                    "description": str(item.get("description") or ""),
+                    "location": str(item.get("location") or ""),
+                    "start": start_val,
+                    "end": end_val,
+                    "all_day": all_day,
+                    "html_link": str(item.get("htmlLink") or ""),
+                }
+            )
+        return events
+
     def upsert(self, payload: dict[str, Any], *, remote_id: str | None = None) -> str:
         body = _event_body_from_payload(payload)
         if remote_id is None:

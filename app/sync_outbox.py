@@ -62,18 +62,26 @@ def enqueue_outbox_for_connections(
     payload_json: dict[str, Any],
 ) -> int:
     """Enqueue sync_outbox entries for all enabled household integration connections."""
-    connection_ids = db.execute(
-        select(IntegrationConnection.id).where(
-            IntegrationConnection.household_id == household_id,
-            IntegrationConnection.enabled.is_(True),
+    connections = (
+        db.execute(
+            select(IntegrationConnection).where(
+                IntegrationConnection.household_id == household_id,
+                IntegrationConnection.enabled.is_(True),
+            )
         )
-    ).scalars()
+        .scalars()
+        .all()
+    )
     count = 0
-    for connection_id in connection_ids:
+    for conn in connections:
+        if conn.provider == "google_calendar" and not bool(
+            (conn.config_json or {}).get("push_tasks", False)
+        ):
+            continue
         db.add(
             SyncOutbox(
                 household_id=household_id,
-                connection_id=connection_id,
+                connection_id=conn.id,
                 entity_id=entity_id,
                 op=op,
                 payload_hash=payload_hash,
@@ -123,6 +131,8 @@ def build_pg_task_update_returning_sql(columns: list[str]) -> str:
         "  FROM changed c "
         "  JOIN integration_connections ic "
         "    ON ic.household_id = c.household_id AND ic.enabled = true "
+        "   AND (ic.provider <> 'google_calendar' "
+        "        OR COALESCE((ic.config_json->>'push_tasks')::boolean, false) = true) "
         "  WHERE c.old_hash IS DISTINCT FROM c.new_hash "
         "    AND c.visibility = 'household'"
         ") "

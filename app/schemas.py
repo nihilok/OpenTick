@@ -233,3 +233,14 @@ class SyncAcceptedResponse(BaseModel):
     connection_id: uuid.UUID
     status: Literal["accepted"] = "accepted"
     pending_outbox_count: int
+
+
+class CalendarEventResponse(BaseModel):
+    id: str
+    summary: str
+    description: str = ""
+    location: str = ""
+    start: str
+    end: str
+    all_day: bool
+    html_link: str = ""

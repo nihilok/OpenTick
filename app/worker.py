@@ -107,6 +107,14 @@ def process_outbox_batch(
             skipped += 1
             continue
 
+        if conn.provider == "google_calendar" and not bool(
+            (conn.config_json or {}).get("push_tasks", False)
+        ):
+            # Outbound GCal task pushes are opt-in (config_json.push_tasks = true).
+            db.delete(item)
+            skipped += 1
+            continue
+
         existing_link = db.execute(
             select(ExternalLink).where(
                 ExternalLink.household_id == item.household_id,
