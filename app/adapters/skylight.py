@@ -1,39 +1,156 @@
+import importlib
 import os
+from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from app.adapters.base import BoardAdapter, BoardAuthError, NullBoardAdapter
+from app.adapters.skylight_auth import DEFAULT_TOKEN_PATH, load_or_refresh_token_payload
+
+
+def _parse_secret(secret: str) -> tuple[str, str]:
+    email, sep, password = secret.partition(":")
+    if not sep or not email.strip() or not password:
+        raise BoardAuthError("Skylight secret must be formatted as 'email:password'")
+    return email.strip(), password
+
+
+def _extract_id(result: Any) -> str:
+    if isinstance(result, dict):
+        if "id" in result and result["id"] is not None:
+            return str(result["id"])
+        data = result.get("data")
+        if isinstance(data, dict) and data.get("id") is not None:
+            return str(data["id"])
+    attr_id = getattr(result, "id", None)
+    if attr_id is not None:
+        return str(attr_id)
+    raise ValueError(f"Could not extract Skylight chore id from response: {type(result).__name__}")
+
+
+def _default_skylight_client_from_token(token_path: Path) -> Any:
+    pyskylight = importlib.import_module("pyskylight")
+    payload = load_or_refresh_token_payload(token_path)
+    creds = pyskylight.Credentials(
+        access_token=payload["access_token"],
+        refresh_token=payload.get("refresh_token"),
+        expires_at=payload.get("expires_at"),
+    )
+    return pyskylight.SkylightClient(creds)
+
+
+def _default_skylight_login(email: str, password: str) -> Any:
+    if DEFAULT_TOKEN_PATH.exists():
+        return _default_skylight_client_from_token(DEFAULT_TOKEN_PATH)
+    pyskylight = importlib.import_module("pyskylight")
+    try:
+        return pyskylight.SkylightClient.login(email, password)
+    except pyskylight.SkylightAuthError as exc:
+        raise BoardAuthError(
+            "Skylight authentication failed (if MFA is enabled, "
+            f"run 'opentick skylight-auth'): {exc}"
+        ) from exc
 
 
 class SkylightAdapter:
-    """Seam for pyskylight integration.
+    """Adapter for Skylight Calendar chores via ``pyskylight``.
 
-    Reads credentials strictly from the env var named by ``secret_ref``.
-    Single-replica worker deployment is required for Skylight token file safety.
+    Reads credentials strictly from the env var named by ``secret_ref``
+    (formatted as ``email:password``). Run ``sync-worker`` with ``replicas: 1``
+    for Skylight token file safety.
     """
 
-    def __init__(self, *, secret_ref: str, config_json: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        *,
+        secret_ref: str,
+        config_json: dict[str, Any],
+        client_factory: Callable[[str, str], Any] | None = None,
+    ) -> None:
         self.secret_ref = secret_ref
         self.config_json = config_json
-        self.frame_id = str(config_json.get("frame_id", ""))
+        self.frame_id = str(config_json.get("frame_id", "")).strip()
+        self.user_category_map: dict[str, str] = {
+            str(k): str(v) for k, v in dict(config_json.get("user_category_map", {})).items()
+        }
+        self._client_factory = client_factory or _default_skylight_login
+        self._client: Any | None = None
 
-    def _require_secret(self) -> str:
-        secret = os.environ.get(self.secret_ref, "")
-        if not secret:
+    def _require_secret(self) -> tuple[str, str]:
+        raw = os.environ.get(self.secret_ref, "")
+        if not raw:
             raise BoardAuthError(f"Missing secret for ref '{self.secret_ref}'")
-        return secret
+        return _parse_secret(raw)
+
+    def _get_client(self) -> Any:
+        if self._client is None:
+            email, password = self._require_secret()
+            self._client = self._client_factory(email, password)
+        return self._client
+
+    def _resolve_frame_id(self, client: Any) -> str:
+        if self.frame_id:
+            return self.frame_id
+        frames = client.list_frames()
+        if not frames:
+            raise ValueError("No Skylight frames found for this account")
+        self.frame_id = _extract_id(frames[0])
+        return self.frame_id
+
+    def _is_auth_error(self, exc: Exception) -> bool:
+        return exc.__class__.__name__ == "SkylightAuthError"
 
     def upsert(self, payload: dict[str, Any], *, remote_id: str | None = None) -> str:
-        self._require_secret()
-        # Placeholder seam for live pyskylight client call in production deployment.
-        raise NotImplementedError("Live pyskylight client is not configured in this build")
+        client = self._get_client()
+        frame_id = self._resolve_frame_id(client)
+        summary = str(payload.get("title", "")).strip()
+        due_date = payload.get("due_date")
+        assignee_id = payload.get("assignee_id")
+        category_id = (
+            self.user_category_map.get(str(assignee_id)) if assignee_id is not None else None
+        )
+
+        try:
+            if remote_id is None:
+                result = client.create_chore(
+                    frame_id,
+                    summary,
+                    start=str(due_date) if due_date else None,
+                    category_id=category_id,
+                )
+                return _extract_id(result)
+
+            fields: dict[str, Any] = {"summary": summary}
+            if due_date is not None:
+                fields["start"] = str(due_date)
+            if category_id is not None:
+                fields["category_id"] = category_id
+            client.update_chore(frame_id, remote_id, **fields)
+            return remote_id
+        except Exception as exc:
+            if self._is_auth_error(exc):
+                raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
+            raise
 
     def complete(self, remote_id: str) -> None:
-        self._require_secret()
-        raise NotImplementedError("Live pyskylight client is not configured in this build")
+        client = self._get_client()
+        frame_id = self._resolve_frame_id(client)
+        try:
+            client.complete_chore(frame_id, remote_id, status="complete")
+        except Exception as exc:
+            if self._is_auth_error(exc):
+                raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
+            raise
 
     def delete(self, remote_id: str) -> None:
-        self._require_secret()
-        raise NotImplementedError("Live pyskylight client is not configured in this build")
+        client = self._get_client()
+        frame_id = self._resolve_frame_id(client)
+        try:
+            client.delete_chore(frame_id, remote_id)
+        except Exception as exc:
+            if self._is_auth_error(exc):
+                raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
+            raise
 
 
 class GoogleCalendarAdapter:

@@ -219,3 +219,138 @@ def test_pg_claim_query_uses_skip_locked() -> None:
     stmt: Any = build_claim_query(dt.datetime(2026, 12, 28, 12, 0, tzinfo=dt.UTC))
     compiled = str(stmt.compile(dialect=pg_dialect()))  # type: ignore[no-untyped-call]
     assert "FOR UPDATE SKIP LOCKED" in compiled
+
+
+def test_skylight_adapter_uses_pyskylight_contract_and_handles_auth_error(
+    monkeypatch: Any,
+) -> None:
+    from app.adapters.skylight import SkylightAdapter
+
+    calls: list[tuple[str, Any]] = []
+
+    class FakeClient:
+        def list_frames(self) -> list[dict[str, str]]:
+            return [{"id": "frame-42"}]
+
+        def create_chore(
+            self,
+            frame_id: str,
+            summary: str,
+            *,
+            start: str | None = None,
+            category_id: str | None = None,
+        ) -> dict[str, str]:
+            calls.append(("create", (frame_id, summary, start, category_id)))
+            return {"id": "chore-99"}
+
+        def update_chore(self, frame_id: str, chore_id: str, **fields: Any) -> dict[str, str]:
+            calls.append(("update", (frame_id, chore_id, fields)))
+            return {"id": chore_id}
+
+        def complete_chore(self, frame_id: str, chore_id: str, *, status: str = "complete") -> None:
+            calls.append(("complete", (frame_id, chore_id, status)))
+
+        def delete_chore(self, frame_id: str, chore_id: str) -> None:
+            calls.append(("delete", (frame_id, chore_id)))
+
+    monkeypatch.setenv("TEST_SKY_SECRET", "user@example.com:p@ss:with:colons")
+    adapter = SkylightAdapter(
+        secret_ref="TEST_SKY_SECRET",
+        config_json={"user_category_map": {"u1": "cat-1"}},
+        client_factory=lambda email, pw: (
+            calls.append(("login", (email, pw))) or FakeClient()  # type: ignore[func-returns-value]
+        ),
+    )
+
+    rid = adapter.upsert({"title": "Bins", "due_date": "2026-12-30", "assignee_id": "u1"})
+    assert rid == "chore-99"
+    adapter.upsert({"title": "Recycling", "due_date": "2026-12-31"}, remote_id=rid)
+    adapter.complete(rid)
+    adapter.delete(rid)
+
+    assert calls[0] == ("login", ("user@example.com", "p@ss:with:colons"))
+    assert calls[1] == ("create", ("frame-42", "Bins", "2026-12-30", "cat-1"))
+    assert calls[2] == (
+        "update",
+        ("frame-42", "chore-99", {"summary": "Recycling", "start": "2026-12-31"}),
+    )
+    assert calls[3] == ("complete", ("frame-42", "chore-99", "complete"))
+    assert calls[4] == ("delete", ("frame-42", "chore-99"))
+
+    class SkylightAuthError(Exception):
+        pass
+
+    class BadAuthClient:
+        def list_frames(self) -> list[dict[str, str]]:
+            return [{"id": "frame-42"}]
+
+        def delete_chore(self, frame_id: str, chore_id: str) -> None:
+            raise SkylightAuthError("401")
+
+    bad_adapter = SkylightAdapter(
+        secret_ref="TEST_SKY_SECRET",
+        config_json={},
+        client_factory=lambda _e, _p: BadAuthClient(),
+    )
+    try:
+        bad_adapter.delete("chore-99")
+    except BoardAuthError:
+        pass
+    else:
+        raise AssertionError("Expected BoardAuthError")
+
+
+def test_skylight_mfa_form_extract_and_token_refresh(tmp_path: Any) -> None:
+    from app.adapters.skylight_auth import (
+        _extract_form,
+        load_or_refresh_token_payload,
+        save_credentials_file,
+    )
+
+    sample_html = """
+    <html><body>
+      <form action="/auth/mfa_challenge/verify" method="post">
+        <input type="hidden" name="authenticity_token" value="csrf-123" />
+        <input type="text" name="otp_code" autocomplete="one-time-code" />
+      </form>
+    </body></html>
+    """
+    action, hidden, field = _extract_form(
+        sample_html, "https://app.ourskylight.com/auth/mfa_challenge/new"
+    )
+    assert action == "https://app.ourskylight.com/auth/mfa_challenge/verify"
+    assert hidden == {"authenticity_token": "csrf-123"}
+    assert field == "otp_code"
+
+    token_file = tmp_path / "skylight_token.json"
+    save_credentials_file(
+        token_file,
+        access_token="old-access",
+        refresh_token="refresh-1",
+        expires_at=1000.0,
+    )
+    assert (token_file.stat().st_mode & 0o777) == 0o600
+
+    # Valid (not expired) -> returns cached token without calling refresh
+    cached = load_or_refresh_token_payload(
+        token_file,
+        now=500.0,
+        refresh_fn=lambda _rt: (_ for _ in ()).throw(AssertionError("Should not refresh")),
+    )
+    assert cached["access_token"] == "old-access"
+
+    # Expired -> calls refresh and persists new token
+    refreshed = load_or_refresh_token_payload(
+        token_file,
+        now=990.0,
+        refresh_fn=lambda rt: {
+            "access_token": f"new-from-{rt}",
+            "refresh_token": "refresh-2",
+            "expires_at": 5000.0,
+        },
+    )
+    assert refreshed["access_token"] == "new-from-refresh-1"
+
+    reloaded = load_or_refresh_token_payload(token_file, now=1200.0)
+    assert reloaded["access_token"] == "new-from-refresh-1"
+    assert reloaded["refresh_token"] == "refresh-2"

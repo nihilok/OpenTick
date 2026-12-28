@@ -1,10 +1,14 @@
 import json
+import os
 import uuid
+from pathlib import Path
 from typing import Annotated
 
 import typer
 from sqlalchemy import select
 
+from app.adapters.skylight import _parse_secret
+from app.adapters.skylight_auth import DEFAULT_TOKEN_PATH, interactive_mfa_login
 from app.db import get_session_factory
 from app.models import Household, HouseholdMember, IntegrationConnection, User
 from app.security import hash_password
@@ -112,3 +116,23 @@ def seed_integration(
         db.add(connection)
         db.commit()
         typer.echo(str(connection.id))
+
+
+@cli.command("skylight-auth")
+def skylight_auth(
+    secret_ref: Annotated[str, typer.Option("--secret-ref")] = "SKYLIGHT_HOME_SECRET",
+    token_path: Annotated[Path, typer.Option("--token-path")] = DEFAULT_TOKEN_PATH,
+) -> None:
+    """Complete Skylight OAuth2 + email MFA login once and persist tokens."""
+    raw = os.environ.get(secret_ref, "")
+    if not raw:
+        typer.echo(f"Environment variable '{secret_ref}' is empty or not set.", err=True)
+        raise typer.Exit(code=1)
+    email, password = _parse_secret(raw)
+    saved = interactive_mfa_login(
+        email,
+        password,
+        token_path=token_path,
+        prompt_code=lambda msg: str(typer.prompt(msg)),
+    )
+    typer.echo(f"Saved Skylight OAuth tokens to {saved}")

@@ -614,6 +614,11 @@ dependencies = [
     { name = "uvicorn", extra = ["standard"] },
 ]
 
+[package.optional-dependencies]
+skylight = [
+    { name = "pyskylight" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "httpx" },
@@ -630,11 +635,13 @@ requires-dist = [
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2.0" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.10.0" },
     { name = "pydantic-settings", specifier = ">=2.7.0" },
+    { name = "pyskylight", marker = "extra == 'skylight'", git = "https://github.com/joshuaswarren/pyskylight?rev=e589baaa2792e95d9dee998c584ea341ec0a05ce" },
     { name = "python-multipart", specifier = ">=0.0.20" },
     { name = "sqlalchemy", specifier = ">=2.0.36" },
     { name = "typer", specifier = ">=0.15.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34.0" },
 ]
+provides-extras = ["skylight"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -866,6 +873,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/79/ed/5d12f19e8ad5e6a2ba0e1e10cdb1de6ee77a266065dc893645412aeb82bc/pygments-2.21.1.tar.gz", hash = "sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d", size = 5025033, upload-time = "2026-12-22T15:22:01.358Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/69/7571ad1e4f4bc84a53d917d18e4cf0b75c2c71b2ee5baeb44637a91c47f6/pygments-2.21.1-py3-none-any.whl", hash = "sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6", size = 1256096, upload-time = "2026-12-22T15:21:59.604Z" },
+]
+
+[[package]]
+name = "pyskylight"
+version = "0.3.2"
+source = { git = "https://github.com/joshuaswarren/pyskylight?rev=e589baaa2792e95d9dee998c584ea341ec0a05ce#e589baaa2792e95d9dee998c584ea341ec0a05ce" }
+dependencies = [
+    { name = "httpx" },
+    { name = "typer" },
 ]
 
 [[package]]
