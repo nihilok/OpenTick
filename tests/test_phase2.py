@@ -255,3 +255,33 @@ def test_pg18_returning_old_new_sql_helper() -> None:
     assert "WITH (OLD AS before, NEW AS after)" in sql
     assert "INSERT INTO sync_outbox" in sql
     assert "c.old_hash IS DISTINCT FROM c.new_hash" in sql
+    assert "c.visibility = 'household'" in sql
+
+
+def test_private_task_never_enqueues_to_sync_outbox(
+    client: TestClient, db_session: Session
+) -> None:
+    hh, _a, _b = _seed_couple(db_session)
+    db_session.add(
+        IntegrationConnection(
+            household_id=hh.id,
+            provider="skylight",
+            secret_ref="SKYLIGHT_HOME_SECRET",
+            enabled=True,
+        )
+    )
+    db_session.commit()
+
+    alice = _login(client, "alice@example.com")
+    created = client.post(
+        "/tasks",
+        json={"title": "Private work note", "visibility": "private"},
+        headers=alice,
+    ).json()
+    task_id = uuid.UUID(created["id"])
+
+    client.patch(f"/tasks/{task_id}", json={"title": "Edited private note"}, headers=alice)
+    client.delete(f"/tasks/{task_id}", headers=alice)
+
+    rows = db_session.execute(select(SyncOutbox).where(SyncOutbox.entity_id == task_id)).all()
+    assert rows == []

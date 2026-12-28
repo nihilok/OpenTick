@@ -123,7 +123,8 @@ def build_pg_task_update_returning_sql(columns: list[str]) -> str:
         "  FROM changed c "
         "  JOIN integration_connections ic "
         "    ON ic.household_id = c.household_id AND ic.enabled = true "
-        "  WHERE c.old_hash IS DISTINCT FROM c.new_hash"
+        "  WHERE c.old_hash IS DISTINCT FROM c.new_hash "
+        "    AND c.visibility = 'household'"
         ") "
         "SELECT id, old_status, old_hash, new_hash FROM changed"
     )
@@ -180,7 +181,7 @@ def apply_task_update_with_outbox(
     task.updated_at = now
     db.flush()
 
-    if old_hash != new_hash:
+    if old_hash != new_hash and task.visibility == "household":
         op = "complete" if old_status != "done" and task.status == "done" else "upsert"
         enqueue_outbox_for_connections(
             db,

@@ -209,14 +209,15 @@ def create_task(
     for tag_id in set(payload.tag_ids):
         db.add(TaskTag(household_id=ctx.household_id, task_id=task.id, tag_id=tag_id))
 
-    enqueue_outbox_for_connections(
-        db,
-        household_id=ctx.household_id,
-        entity_id=task.id,
-        op="upsert",
-        payload_hash=payload_hash,
-        payload_json=task_payload_json(task),
-    )
+    if task.visibility == "household":
+        enqueue_outbox_for_connections(
+            db,
+            household_id=ctx.household_id,
+            entity_id=task.id,
+            op="upsert",
+            payload_hash=payload_hash,
+            payload_json=task_payload_json(task),
+        )
     db.commit()
     db.refresh(task)
     return serialize_tasks(db, [task])[0]
@@ -269,14 +270,15 @@ def delete_task(
     db: Annotated[Session, Depends(get_db)],
 ) -> Response:
     task = _get_visible_task_or_404(db, ctx, task_id)
-    enqueue_outbox_for_connections(
-        db,
-        household_id=ctx.household_id,
-        entity_id=task.id,
-        op="delete",
-        payload_hash=task.payload_hash,
-        payload_json={"id": str(task.id)},
-    )
+    if task.visibility == "household":
+        enqueue_outbox_for_connections(
+            db,
+            household_id=ctx.household_id,
+            entity_id=task.id,
+            op="delete",
+            payload_hash=task.payload_hash,
+            payload_json={"id": str(task.id)},
+        )
     db.delete(task)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
