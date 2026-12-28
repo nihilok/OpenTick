@@ -31,3 +31,6 @@ htmlcov/
 .idea/
 *.swp
 *.swo
+
+# Developer data
+/data/

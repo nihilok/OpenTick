@@ -12,6 +12,8 @@ EisenhowerQuadrant = Literal["Q1", "Q2", "Q3", "Q4"]
 HabitKind = Literal["positive", "avoid"]
 HabitTargetType = Literal["boolean", "numeric"]
 HabitLogStatus = Literal["done", "skipped", "missed"]
+IntegrationProvider = Literal["skylight", "google_calendar"]
+IntegrationAuthState = Literal["ok", "needs_reauth", "disabled"]
 
 
 class LoginRequest(BaseModel):
@@ -199,3 +201,35 @@ class HabitStatsResponse(BaseModel):
     total_missed: int
     completion_rate: float
     heatmap: list[HabitHeatmapEntry]
+
+
+class ImportSummaryResponse(BaseModel):
+    dry_run: bool
+    total_rows: int
+    created_tasks: int
+    skipped_tasks: int
+    created_lists: int
+    created_tags: int
+    lists_preview: list[str]
+    tags_preview: list[str]
+
+
+class IntegrationResponse(BaseModel):
+    id: uuid.UUID
+    household_id: uuid.UUID
+    provider: IntegrationProvider
+    config_json: dict[str, Any]
+    enabled: bool
+    auth_state: IntegrationAuthState
+    has_secret_ref: bool
+
+
+class IntegrationUpdate(BaseModel):
+    enabled: bool | None = None
+    config_json: dict[str, Any] | None = None
+
+
+class SyncAcceptedResponse(BaseModel):
+    connection_id: uuid.UUID
+    status: Literal["accepted"] = "accepted"
+    pending_outbox_count: int
