@@ -4,12 +4,15 @@ from dataclasses import dataclass
 from typing import Annotated, Any
 
 from fastapi import Depends, Header, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import HouseholdMember, SessionToken, User
 from app.security import hash_token
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token", auto_error=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,10 +53,15 @@ def _as_utc(value: dt.datetime) -> dt.datetime:
 
 def get_ctx(
     db: Annotated[Session, Depends(get_db)],
-    authorization: Annotated[str | None, Header()] = None,
+    raw_token: Annotated[str | None, Depends(oauth2_scheme)] = None,
     x_household_id: Annotated[uuid.UUID | None, Header(alias="X-Household-Id")] = None,
 ) -> RequestContext:
-    raw_token = _extract_bearer_token(authorization)
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing bearer token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     token_hash = hash_token(raw_token)
 
     row = db.execute(

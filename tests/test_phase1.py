@@ -221,3 +221,24 @@ def test_cli_seed_commands(db_session: Session, monkeypatch: object) -> None:
     assert conn.provider == "skylight"
     assert conn.secret_ref == "SKYLIGHT_HOME_SECRET"
     assert conn.config_json == {"frame_id": "frame-1"}
+
+
+def test_oauth2_token_endpoint_and_openapi_security_scheme(
+    client: TestClient, db_session: Session
+) -> None:
+    _seed_household_and_user(
+        db_session,
+        household_name="Home",
+        email="oauth@example.com",
+        display_name="OAuth User",
+    )
+    resp = client.post(
+        "/auth/token",
+        data={"username": "oauth@example.com", "password": "correct-horse-battery-staple"},
+    )
+    assert resp.status_code == 200, resp.text
+    token = resp.json()["access_token"]
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+
+    schema = client.get("/openapi.json").json()
+    assert "OAuth2PasswordBearer" in schema["components"]["securitySchemes"]

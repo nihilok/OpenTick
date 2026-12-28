@@ -1,13 +1,14 @@
 import datetime as dt
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
-from app.deps import RequestContext, get_ctx
+from app.deps import RequestContext, get_ctx, oauth2_scheme
 from app.models import Household, HouseholdMember, SessionToken, User
 from app.schemas import AuthMeResponse, LoginRequest, LoginResponse, UserResponse
 from app.security import generate_opaque_token, hash_token, verify_password
@@ -15,14 +16,13 @@ from app.security import generate_opaque_token, hash_token, verify_password
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login", response_model=LoginResponse)
-def login(payload: LoginRequest, db: Annotated[Session, Depends(get_db)]) -> LoginResponse:
-    user = db.execute(select(User).where(User.email == payload.email.lower())).scalar_one_or_none()
+def _issue_session_token(db: Session, *, email: str, password: str) -> LoginResponse:
+    user = db.execute(select(User).where(User.email == email.lower())).scalar_one_or_none()
     if (
         user is None
         or not user.is_active
         or user.password_hash is None
-        or not verify_password(user.password_hash, payload.password)
+        or not verify_password(user.password_hash, password)
     ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -57,14 +57,27 @@ def login(payload: LoginRequest, db: Annotated[Session, Depends(get_db)]) -> Log
     return LoginResponse(access_token=raw_token, expires_at=expires_at)
 
 
+@router.post("/login", response_model=LoginResponse)
+def login(payload: LoginRequest, db: Annotated[Session, Depends(get_db)]) -> LoginResponse:
+    return _issue_session_token(db, email=str(payload.email), password=payload.password)
+
+
+@router.post("/token", response_model=LoginResponse)
+def token(
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    db: Annotated[Session, Depends(get_db)],
+) -> LoginResponse:
+    """OAuth2 password-flow endpoint for Swagger UI Authorize and OpenAPI clients."""
+    return _issue_session_token(db, email=form_data.username, password=form_data.password)
+
+
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(
     _ctx: Annotated[RequestContext, Depends(get_ctx)],
     db: Annotated[Session, Depends(get_db)],
-    authorization: Annotated[str | None, Header()] = None,
+    raw_token: Annotated[str | None, Depends(oauth2_scheme)] = None,
 ) -> Response:
-    if authorization:
-        _, _, raw_token = authorization.partition(" ")
+    if raw_token:
         db.execute(delete(SessionToken).where(SessionToken.token_hash == hash_token(raw_token)))
         db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
