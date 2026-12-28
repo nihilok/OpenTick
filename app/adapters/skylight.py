@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from app.adapters.base import BoardAdapter, BoardAuthError, NullBoardAdapter
+from app.adapters.google_calendar import GoogleCalendarAdapter
 from app.adapters.skylight_auth import DEFAULT_TOKEN_PATH, load_or_refresh_token_payload
 
 
@@ -174,33 +175,6 @@ class SkylightAdapter:
             if raw_id is not None and status:
                 statuses[str(raw_id)] = status
         return statuses
-
-
-class GoogleCalendarAdapter:
-    """Seam for Google Calendar two-way bridge."""
-
-    def __init__(self, *, secret_ref: str, config_json: dict[str, Any]) -> None:
-        self.secret_ref = secret_ref
-        self.config_json = config_json
-        self.calendar_id = str(config_json.get("calendar_id", "primary"))
-
-    def _require_secret(self) -> str:
-        secret = os.environ.get(self.secret_ref, "")
-        if not secret:
-            raise BoardAuthError(f"Missing secret for ref '{self.secret_ref}'")
-        return secret
-
-    def upsert(self, payload: dict[str, Any], *, remote_id: str | None = None) -> str:
-        self._require_secret()
-        raise NotImplementedError("Live Google Calendar client is not configured in this build")
-
-    def complete(self, remote_id: str) -> None:
-        self._require_secret()
-        raise NotImplementedError("Live Google Calendar client is not configured in this build")
-
-    def delete(self, remote_id: str) -> None:
-        self._require_secret()
-        raise NotImplementedError("Live Google Calendar client is not configured in this build")
 
 
 def resolve_adapter(

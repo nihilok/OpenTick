@@ -7,6 +7,7 @@ from typing import Annotated
 import typer
 from sqlalchemy import select
 
+from app.adapters.gcal_auth import DEFAULT_GCAL_TOKEN_PATH, interactive_gcal_auth
 from app.adapters.skylight import _parse_secret
 from app.adapters.skylight_auth import DEFAULT_TOKEN_PATH, interactive_mfa_login
 from app.db import get_session_factory
@@ -136,3 +137,23 @@ def skylight_auth(
         prompt_code=lambda msg: str(typer.prompt(msg)),
     )
     typer.echo(f"Saved Skylight OAuth tokens to {saved}")
+
+
+@cli.command("gcal-auth")
+def gcal_auth(
+    token_path: Annotated[Path, typer.Option("--token-path")] = DEFAULT_GCAL_TOKEN_PATH,
+) -> None:
+    """Complete Google Calendar OAuth2 PKCE login once and persist tokens."""
+    client_id = os.environ.get("GCAL_CLIENT_ID", "")
+    client_secret = os.environ.get("GCAL_CLIENT_SECRET", "")
+    if not client_id or not client_secret:
+        typer.echo("GCAL_CLIENT_ID and GCAL_CLIENT_SECRET must be set in .env", err=True)
+        raise typer.Exit(code=1)
+    saved = interactive_gcal_auth(
+        client_id,
+        client_secret,
+        token_path=token_path,
+        show_message=typer.echo,
+        prompt_input=lambda msg: str(typer.prompt(msg)),
+    )
+    typer.echo(f"Saved Google Calendar OAuth tokens to {saved}")

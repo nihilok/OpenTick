@@ -389,3 +389,66 @@ def test_pull_inbound_completions_marks_task_done_without_echo(db_session: Sessi
     assert link.last_hash == task.payload_hash
     # No echo row inserted into sync_outbox
     assert db_session.execute(select(SyncOutbox)).all() == []
+
+
+def test_gcal_adapter_and_token_refresh_offline(tmp_path: Any, monkeypatch: Any) -> None:
+    import httpx
+
+    from app.adapters.gcal_auth import (
+        extract_code_from_redirect_or_raw,
+        load_or_refresh_gcal_tokens,
+        save_gcal_tokens,
+    )
+    from app.adapters.google_calendar import GoogleCalendarAdapter
+
+    assert (
+        extract_code_from_redirect_or_raw(
+            "http://127.0.0.1:8765/callback?code=abc123&state=xyz",
+            expected_state="xyz",
+        )
+        == "abc123"
+    )
+
+    token_file = tmp_path / "gcal_token.json"
+    save_gcal_tokens(
+        token_file,
+        access_token="gcal-old",
+        refresh_token="gcal-refresh",
+        expires_at=100.0,
+    )
+    refreshed = load_or_refresh_gcal_tokens(
+        token_file,
+        client_id="cid",
+        client_secret="csec",
+        now=200.0,
+        refresh_fn=lambda rt: {
+            "access_token": f"new-{rt}",
+            "refresh_token": rt,
+            "expires_at": 9999999999.0,
+        },
+    )
+    assert refreshed["access_token"] == "new-gcal-refresh"
+
+    requests_seen: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests_seen.append((request.method, str(request.url)))
+        if request.method == "POST":
+            return httpx.Response(200, json={"id": "evt-1"})
+        if request.method == "PATCH":
+            return httpx.Response(200, json={"id": "evt-1"})
+        if request.method == "DELETE":
+            return httpx.Response(204)
+        return httpx.Response(404)
+
+    monkeypatch.setenv("GCAL_CLIENT_ID", "cid")
+    monkeypatch.setenv("GCAL_CLIENT_SECRET", "csec")
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    adapter = GoogleCalendarAdapter(token_path=token_file, http_client=client)
+
+    evt_id = adapter.upsert({"id": "t1", "title": "Dentist", "due_date": "2026-12-30"})
+    assert evt_id == "evt-1"
+    adapter.upsert({"id": "t1", "title": "Dentist 2pm", "due_date": "2026-12-30"}, remote_id=evt_id)
+    adapter.complete(evt_id)
+    adapter.delete(evt_id)
+    assert [m for m, _ in requests_seen] == ["POST", "PATCH", "PATCH", "DELETE"]
