@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, health, household
+from app.routers import auth, health, household, lists, matrix, tags, tasks
 
 
 def create_app() -> FastAPI:
@@ -20,6 +20,10 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(household.router)
+    app.include_router(lists.router)
+    app.include_router(tags.router)
+    app.include_router(tasks.router)
+    app.include_router(matrix.router)
     # NOTE: POST /auth/register is intentionally NOT mounted when ALLOW_PUBLIC_SIGNUP=false.
     return app
 

@@ -1,0 +1,257 @@
+import uuid
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Household, HouseholdMember, IntegrationConnection, SyncOutbox, User
+from app.security import hash_password
+from app.sync_outbox import build_pg_task_update_returning_sql
+
+
+def _login(client: TestClient, email: str, password: str = "pw-123456") -> dict[str, str]:
+    resp = client.post("/auth/login", json={"email": email, "password": password})
+    assert resp.status_code == 200, resp.text
+    return {"Authorization": f"Bearer {resp.json()['access_token']}"}
+
+
+def _seed_couple(db: Session) -> tuple[Household, User, User]:
+    hh = Household(name="Home")
+    a = User(
+        email="alice@example.com", display_name="Alice", password_hash=hash_password("pw-123456")
+    )
+    b = User(email="bob@example.com", display_name="Bob", password_hash=hash_password("pw-123456"))
+    db.add_all([hh, a, b])
+    db.flush()
+    db.add_all(
+        [
+            HouseholdMember(household_id=hh.id, user_id=a.id, role="owner"),
+            HouseholdMember(household_id=hh.id, user_id=b.id, role="member"),
+        ]
+    )
+    db.commit()
+    return hh, a, b
+
+
+def _seed_other_household(db: Session) -> tuple[Household, User]:
+    hh = Household(name="Other Home")
+    u = User(
+        email="other@example.com", display_name="Other", password_hash=hash_password("pw-123456")
+    )
+    db.add_all([hh, u])
+    db.flush()
+    db.add(HouseholdMember(household_id=hh.id, user_id=u.id, role="owner"))
+    db.commit()
+    return hh, u
+
+
+def test_lists_and_tags_household_uniqueness_and_privacy(
+    client: TestClient, db_session: Session
+) -> None:
+    _seed_couple(db_session)
+    _seed_other_household(db_session)
+
+    alice = _login(client, "alice@example.com")
+    bob = _login(client, "bob@example.com")
+    other = _login(client, "other@example.com")
+
+    # Identical list & tag names allowed in different households
+    assert client.post("/lists", json={"name": "Groceries"}, headers=alice).status_code == 201
+    assert client.post("/lists", json={"name": "Groceries"}, headers=other).status_code == 201
+    assert client.post("/tags", json={"name": "errands"}, headers=alice).status_code == 201
+    assert client.post("/tags", json={"name": "errands"}, headers=other).status_code == 201
+
+    # Duplicates in same household return 409
+    assert client.post("/lists", json={"name": "Groceries"}, headers=bob).status_code == 409
+    assert client.post("/tags", json={"name": "errands"}, headers=bob).status_code == 409
+
+    # Private list hidden from spouse
+    assert (
+        client.post(
+            "/lists",
+            json={"name": "Surprise", "visibility": "private"},
+            headers=alice,
+        ).status_code
+        == 201
+    )
+    alice_names = {item["name"] for item in client.get("/lists", headers=alice).json()}
+    bob_names = {item["name"] for item in client.get("/lists", headers=bob).json()}
+    assert alice_names == {"Groceries", "Surprise"}
+    assert bob_names == {"Groceries"}
+
+
+def test_tasks_visibility_filters_and_generated_columns(
+    client: TestClient, db_session: Session
+) -> None:
+    hh, _alice_user, _bob_user = _seed_couple(db_session)
+    _seed_other_household(db_session)
+
+    alice = _login(client, "alice@example.com")
+    bob = _login(client, "bob@example.com")
+    other = _login(client, "other@example.com")
+
+    groceries = client.post("/lists", json={"name": "Groceries"}, headers=alice).json()
+    tag = client.post("/tags", json={"name": "urgent"}, headers=alice).json()
+    other_list = client.post("/lists", json={"name": "Other"}, headers=other).json()
+
+    # Cross-household list_id rejected with 404
+    assert (
+        client.post(
+            "/tasks",
+            json={"title": "Bad ref", "list_id": other_list["id"]},
+            headers=alice,
+        ).status_code
+        == 404
+    )
+
+    shared = client.post(
+        "/tasks",
+        json={
+            "title": "Buy milk",
+            "list_id": groceries["id"],
+            "urgency": 1,
+            "importance": 1,
+            "due_date": "2026-12-30",
+            "tag_ids": [tag["id"]],
+        },
+        headers=alice,
+    )
+    assert shared.status_code == 201, shared.text
+    s_body = shared.json()
+    assert s_body["household_id"] == str(hh.id)
+    assert s_body["visibility"] == "household"
+    assert s_body["eisenhower_quadrant"] == "Q1"
+    assert s_body["priority_score"] == 3
+    assert s_body["is_actionable"] is True
+    assert s_body["tag_ids"] == [tag["id"]]
+
+    private_task = client.post(
+        "/tasks",
+        json={"title": "Gift idea", "visibility": "private", "urgency": 0, "importance": 1},
+        headers=alice,
+    )
+    assert private_task.status_code == 201
+    p_id = private_task.json()["id"]
+    assert private_task.json()["eisenhower_quadrant"] == "Q2"
+    assert private_task.json()["priority_score"] == 1
+    assert private_task.json()["is_actionable"] is False
+
+    # Spouse sees household task, receives 404 for private task on GET/PATCH/DELETE
+    bob_titles = {t["title"] for t in client.get("/tasks", headers=bob).json()}
+    assert bob_titles == {"Buy milk"}
+    assert client.get(f"/tasks/{p_id}", headers=bob).status_code == 404
+    assert client.patch(f"/tasks/{p_id}", json={"title": "Peek"}, headers=bob).status_code == 404
+    assert client.delete(f"/tasks/{p_id}", headers=bob).status_code == 404
+
+    # Filters
+    filtered = client.get(
+        "/tasks",
+        params={"list_id": groceries["id"], "status": "open", "due_date": "2026-12-30"},
+        headers=bob,
+    )
+    assert filtered.status_code == 200
+    assert [t["title"] for t in filtered.json()] == ["Buy milk"]
+
+
+def test_task_outbox_enqueues_on_create_hash_diff_complete_and_delete(
+    client: TestClient, db_session: Session
+) -> None:
+    hh, _a, _b = _seed_couple(db_session)
+    db_session.add(
+        IntegrationConnection(
+            household_id=hh.id,
+            provider="skylight",
+            secret_ref="SKYLIGHT_HOME_SECRET",
+            enabled=True,
+        )
+    )
+    db_session.add(
+        IntegrationConnection(
+            household_id=hh.id,
+            provider="google_calendar",
+            secret_ref="GCAL_CLIENT_ID",
+            enabled=False,
+        )
+    )
+    db_session.commit()
+
+    alice = _login(client, "alice@example.com")
+
+    created = client.post("/tasks", json={"title": "Take out bins"}, headers=alice).json()
+    task_id = uuid.UUID(created["id"])
+
+    def _ops() -> list[str]:
+        return list(
+            db_session.execute(
+                select(SyncOutbox.op)
+                .where(SyncOutbox.entity_id == task_id)
+                .order_by(SyncOutbox.id.asc())
+            ).scalars()
+        )
+
+    assert _ops() == ["upsert"]
+
+    # Same title -> unchanged payload_hash -> no new outbox row
+    assert (
+        client.patch(
+            f"/tasks/{task_id}", json={"title": "Take out bins"}, headers=alice
+        ).status_code
+        == 200
+    )
+    assert _ops() == ["upsert"]
+
+    # Changed title -> new upsert
+    assert (
+        client.patch(
+            f"/tasks/{task_id}", json={"title": "Take out recycling"}, headers=alice
+        ).status_code
+        == 200
+    )
+    assert _ops() == ["upsert", "upsert"]
+
+    # Transition to done -> complete
+    assert (
+        client.patch(f"/tasks/{task_id}", json={"status": "done"}, headers=alice).status_code == 200
+    )
+    assert _ops() == ["upsert", "upsert", "complete"]
+
+    # Delete -> delete
+    assert client.delete(f"/tasks/{task_id}", headers=alice).status_code == 204
+    assert _ops() == ["upsert", "upsert", "complete", "delete"]
+
+
+def test_matrix_buckets_and_privacy(client: TestClient, db_session: Session) -> None:
+    _seed_couple(db_session)
+    alice = _login(client, "alice@example.com")
+    bob = _login(client, "bob@example.com")
+
+    client.post("/tasks", json={"title": "Q1 item", "urgency": 1, "importance": 1}, headers=alice)
+    client.post(
+        "/tasks",
+        json={"title": "Q2 private", "urgency": 0, "importance": 1, "visibility": "private"},
+        headers=alice,
+    )
+    client.post("/tasks", json={"title": "Q3 item", "urgency": 1, "importance": 0}, headers=alice)
+    client.post("/tasks", json={"title": "Q4 item", "urgency": 0, "importance": 0}, headers=alice)
+    client.post(
+        "/tasks",
+        json={"title": "Done Q1", "urgency": 1, "importance": 1, "status": "done"},
+        headers=alice,
+    )
+
+    alice_matrix = client.get("/matrix", headers=alice).json()
+    assert [t["title"] for t in alice_matrix["Q1"]] == ["Q1 item"]
+    assert [t["title"] for t in alice_matrix["Q2"]] == ["Q2 private"]
+    assert [t["title"] for t in alice_matrix["Q3"]] == ["Q3 item"]
+    assert [t["title"] for t in alice_matrix["Q4"]] == ["Q4 item"]
+
+    bob_matrix = client.get("/matrix", headers=bob).json()
+    assert bob_matrix["Q2"] == []
+    assert [t["title"] for t in bob_matrix["Q1"]] == ["Q1 item"]
+
+
+def test_pg18_returning_old_new_sql_helper() -> None:
+    sql = build_pg_task_update_returning_sql(["title", "payload_hash", "updated_at"])
+    assert "WITH (OLD AS before, NEW AS after)" in sql
+    assert "INSERT INTO sync_outbox" in sql
+    assert "c.old_hash IS DISTINCT FROM c.new_hash" in sql

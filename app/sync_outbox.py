@@ -1,0 +1,193 @@
+import datetime as dt
+import hashlib
+import json
+import uuid
+from typing import Any
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from app.models import IntegrationConnection, SyncOutbox, Task
+
+
+def compute_task_payload_hash(
+    *,
+    title: str,
+    notes: str,
+    status: str,
+    due_date: dt.date | None,
+    list_id: uuid.UUID | None,
+    assignee_id: uuid.UUID | None,
+    visibility: str,
+    urgency: int,
+    importance: int,
+) -> str:
+    canonical = {
+        "title": title.strip(),
+        "notes": notes,
+        "status": status,
+        "due_date": due_date.isoformat() if due_date is not None else None,
+        "list_id": str(list_id) if list_id is not None else None,
+        "assignee_id": str(assignee_id) if assignee_id is not None else None,
+        "visibility": visibility,
+        "urgency": urgency,
+        "importance": importance,
+    }
+    blob = json.dumps(canonical, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()
+
+
+def task_payload_json(task: Task) -> dict[str, Any]:
+    return {
+        "id": str(task.id),
+        "title": task.title,
+        "notes": task.notes,
+        "status": task.status,
+        "due_date": task.due_date.isoformat() if task.due_date is not None else None,
+        "list_id": str(task.list_id) if task.list_id is not None else None,
+        "assignee_id": str(task.assignee_id) if task.assignee_id is not None else None,
+        "visibility": task.visibility,
+        "urgency": task.urgency,
+        "importance": task.importance,
+    }
+
+
+def enqueue_outbox_for_connections(
+    db: Session,
+    *,
+    household_id: uuid.UUID,
+    entity_id: uuid.UUID,
+    op: str,
+    payload_hash: str,
+    payload_json: dict[str, Any],
+) -> int:
+    """Enqueue sync_outbox entries for all enabled household integration connections."""
+    connection_ids = db.execute(
+        select(IntegrationConnection.id).where(
+            IntegrationConnection.household_id == household_id,
+            IntegrationConnection.enabled.is_(True),
+        )
+    ).scalars()
+    count = 0
+    for connection_id in connection_ids:
+        db.add(
+            SyncOutbox(
+                household_id=household_id,
+                connection_id=connection_id,
+                entity_id=entity_id,
+                op=op,
+                payload_hash=payload_hash,
+                payload_json=payload_json,
+            )
+        )
+        count += 1
+    return count
+
+
+def build_pg_task_update_returning_sql(columns: list[str]) -> str:
+    """Build PG 18 UPDATE ... RETURNING WITH (OLD AS before, NEW AS after) CTE SQL."""
+    assignments = ", ".join(f"{col} = :{col}" for col in columns)
+    return (
+        "WITH changed AS ("
+        f"  UPDATE tasks SET {assignments} "
+        "  WHERE id = :task_id AND household_id = :household_id "
+        "  RETURNING "
+        "    before.status AS old_status, "
+        "    before.payload_hash AS old_hash, "
+        "    after.id AS id, "
+        "    after.household_id AS household_id, "
+        "    after.title AS title, "
+        "    after.notes AS notes, "
+        "    after.status AS status, "
+        "    after.due_date AS due_date, "
+        "    after.list_id AS list_id, "
+        "    after.assignee_id AS assignee_id, "
+        "    after.visibility AS visibility, "
+        "    after.urgency AS urgency, "
+        "    after.importance AS importance, "
+        "    after.payload_hash AS new_hash "
+        "  WITH (OLD AS before, NEW AS after)"
+        "), enqueued AS ("
+        "  INSERT INTO sync_outbox ("
+        "    household_id, connection_id, entity_id, op, payload_hash, payload_json"
+        "  ) "
+        "  SELECT "
+        "    c.household_id, ic.id, c.id, "
+        "    CASE WHEN c.old_status <> 'done' AND c.status = 'done' "
+        "         THEN 'complete' ELSE 'upsert' END, "
+        "    c.new_hash, "
+        "    jsonb_build_object("
+        "      'id', c.id, 'title', c.title, 'notes', c.notes, 'status', c.status, "
+        "      'due_date', c.due_date, 'list_id', c.list_id, 'assignee_id', c.assignee_id, "
+        "      'visibility', c.visibility, 'urgency', c.urgency, 'importance', c.importance"
+        "    ) "
+        "  FROM changed c "
+        "  JOIN integration_connections ic "
+        "    ON ic.household_id = c.household_id AND ic.enabled = true "
+        "  WHERE c.old_hash IS DISTINCT FROM c.new_hash"
+        ") "
+        "SELECT id, old_status, old_hash, new_hash FROM changed"
+    )
+
+
+def apply_task_update_with_outbox(
+    db: Session,
+    *,
+    task: Task,
+    updates: dict[str, Any],
+) -> None:
+    """Update a task and enqueue outbox ops on payload_hash diff.
+
+    On PostgreSQL 18 this executes a single round-trip using
+    ``RETURNING WITH (OLD AS before, NEW AS after)``.
+    On other dialects (e.g. SQLite in offline tests) it applies the update and
+    enqueues using the same hash-diff semantics.
+    """
+    old_status = task.status
+    old_hash = task.payload_hash
+
+    new_values = {
+        "title": updates.get("title", task.title),
+        "notes": updates.get("notes", task.notes),
+        "status": updates.get("status", task.status),
+        "due_date": updates.get("due_date", task.due_date),
+        "list_id": updates.get("list_id", task.list_id),
+        "assignee_id": updates.get("assignee_id", task.assignee_id),
+        "visibility": updates.get("visibility", task.visibility),
+        "urgency": updates.get("urgency", task.urgency),
+        "importance": updates.get("importance", task.importance),
+    }
+    new_hash = compute_task_payload_hash(**new_values)
+    now = dt.datetime.now(dt.UTC)
+
+    dialect_name = db.get_bind().dialect.name
+    if dialect_name == "postgresql":
+        cols = [*updates.keys(), "payload_hash", "updated_at"]
+        params: dict[str, Any] = {
+            **updates,
+            "payload_hash": new_hash,
+            "updated_at": now,
+            "task_id": task.id,
+            "household_id": task.household_id,
+        }
+        sql = build_pg_task_update_returning_sql(cols)
+        db.execute(text(sql), params)
+        db.expire(task)
+        return
+
+    for key, value in updates.items():
+        setattr(task, key, value)
+    task.payload_hash = new_hash
+    task.updated_at = now
+    db.flush()
+
+    if old_hash != new_hash:
+        op = "complete" if old_status != "done" and task.status == "done" else "upsert"
+        enqueue_outbox_for_connections(
+            db,
+            household_id=task.household_id,
+            entity_id=task.id,
+            op=op,
+            payload_hash=new_hash,
+            payload_json=task_payload_json(task),
+        )
