@@ -1,0 +1,86 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { api, getStoredToken, setStoredToken } from "./api/client";
+import { AppShell, type NavTab } from "./components/AppShell";
+import { AuthView } from "./features/AuthView";
+import { HabitsView } from "./features/HabitsView";
+import { MatrixView } from "./features/MatrixView";
+import { SettingsView } from "./features/SettingsView";
+import { TasksView } from "./features/TasksView";
+import { darkTheme, lightTheme } from "./theme/tokens.css";
+
+const THEME_STORAGE_KEY = "opentick.theme";
+
+export function App() {
+  const qc = useQueryClient();
+  const [hasToken, setHasToken] = useState(() => Boolean(getStoredToken()));
+  const [activeTab, setActiveTab] = useState<NavTab>("tasks");
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved) return saved === "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  });
+
+  useEffect(() => {
+    document.body.className = dark ? darkTheme : lightTheme;
+    localStorage.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light");
+  }, [dark]);
+
+  const meQuery = useQuery({
+    queryKey: ["me"],
+    enabled: hasToken,
+    retry: false,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/auth/me");
+      if (response.status === 401) {
+        setStoredToken(null);
+        setHasToken(false);
+        throw new Error("Unauthorized");
+      }
+      if (error || !data) throw error ?? new Error("Failed to load profile");
+      return data;
+    },
+  });
+
+  function handleSignedIn() {
+    setHasToken(true);
+    void qc.invalidateQueries({ queryKey: ["me"] });
+  }
+
+  async function handleLogout() {
+    try {
+      await api.POST("/auth/logout");
+    } catch {
+      // ignore network error on logout
+    }
+    setStoredToken(null);
+    setHasToken(false);
+    qc.clear();
+  }
+
+  if (!hasToken || meQuery.isError) {
+    return <AuthView onSignedIn={handleSignedIn} />;
+  }
+
+  if (meQuery.isLoading || !meQuery.data) {
+    return null;
+  }
+
+  const me = meQuery.data;
+
+  return (
+    <AppShell
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      me={me}
+      dark={dark}
+      onToggleTheme={() => setDark((d) => !d)}
+      onLogout={() => void handleLogout()}
+    >
+      {activeTab === "tasks" && <TasksView />}
+      {activeTab === "matrix" && <MatrixView />}
+      {activeTab === "habits" && <HabitsView />}
+      {activeTab === "settings" && <SettingsView role={me.role} />}
+    </AppShell>
+  );
+}
