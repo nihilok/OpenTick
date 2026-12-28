@@ -1,27 +1,84 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Lock, Plus, Trash2, Users } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import {
+  Calendar,
+  Check,
+  ChevronDown,
+  Flag,
+  Hash,
+  Lock,
+  Plus,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type TaskStatus, type Visibility } from "../api/client";
 import * as ui from "../components/ui.css";
+import { formatShortDate, parseQuickAdd } from "./quickAddParser";
 import * as s from "./TasksView.css";
 
-const PRIORITY_OPTIONS: { label: string; urgency: 0 | 1; importance: 0 | 1 }[] = [
-  { label: "Q1 · Urgent & Important", urgency: 1, importance: 1 },
-  { label: "Q2 · Important", urgency: 0, importance: 1 },
-  { label: "Q3 · Urgent", urgency: 1, importance: 0 },
-  { label: "Q4 · Low", urgency: 0, importance: 0 },
+const PRIORITY_OPTIONS: {
+  key: "Q1" | "Q2" | "Q3" | "Q4";
+  label: string;
+  urgency: 0 | 1;
+  importance: 0 | 1;
+}[] = [
+  { key: "Q1", label: "Q1 · Urgent & Important", urgency: 1, importance: 1 },
+  { key: "Q2", label: "Q2 · Important", urgency: 0, importance: 1 },
+  { key: "Q3", label: "Q3 · Urgent", urgency: 1, importance: 0 },
+  { key: "Q4", label: "Q4 · Low", urgency: 0, importance: 0 },
 ];
+
+function addDaysIso(offsetDays: number): string {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 export function TasksView() {
   const qc = useQueryClient();
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("open");
 
-  const [title, setTitle] = useState("");
-  const [dueDate, setDueDate] = useState("");
+  const [rawInput, setRawInput] = useState("");
+  const [notes, setNotes] = useState("");
+  const [showNotes, setShowNotes] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
+
+  const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
+  const [priorityOverride, setPriorityOverride] = useState<number | null>(null);
+  const [listOverride, setListOverride] = useState<string | null | undefined>(undefined);
   const [visibility, setVisibility] = useState<Visibility>("household");
   const [assigneeId, setAssigneeId] = useState<string>("");
-  const [priorityIdx, setPriorityIdx] = useState(1);
+
+  const composerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const highlightRef = useRef<HTMLDivElement>(null);
+  const notesRef = useRef<HTMLTextAreaElement>(null);
+
+  function syncScroll() {
+    if (highlightRef.current && inputRef.current) {
+      highlightRef.current.scrollLeft = inputRef.current.scrollLeft;
+    }
+  }
+
+  useLayoutEffect(() => {
+    syncScroll();
+  }, [rawInput]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleOutside(e: MouseEvent) {
+      if (composerRef.current && !composerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [menuOpen]);
 
   const membersQuery = useQuery({
     queryKey: ["household-members"],
@@ -36,6 +93,15 @@ export function TasksView() {
     queryKey: ["lists"],
     queryFn: async () => {
       const { data, error } = await api.GET("/lists");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const tagsQuery = useQuery({
+    queryKey: ["tags"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/tags");
       if (error) throw error;
       return data;
     },
@@ -57,34 +123,83 @@ export function TasksView() {
     },
   });
 
+  const parsed = useMemo(() => parseQuickAdd(rawInput), [rawInput]);
+
+  const members = membersQuery.data ?? [];
+  const lists = listsQuery.data ?? [];
+  const tags = tagsQuery.data ?? [];
+  const tasks = tasksQuery.data ?? [];
+  const listNameById = new Map(lists.map((l) => [l.id, l.name]));
+  const memberNameById = new Map(members.map((m) => [m.user_id, m.display_name]));
+
+  const effectiveListId = listOverride === undefined ? selectedListId : listOverride;
+  const effectiveDueDate = dueDateOverride ?? parsed.dueDate;
+  const effectivePriorityIdx = priorityOverride ?? parsed.priorityIdx ?? 1;
+  const effectivePriority = PRIORITY_OPTIONS[effectivePriorityIdx] ?? PRIORITY_OPTIONS[3];
+  const destinationLabel = effectiveListId
+    ? (listNameById.get(effectiveListId) ?? "List")
+    : "Household";
+
+  const matchingTags = useMemo(() => {
+    if (parsed.activeTagQuery === null) return [];
+    const q = parsed.activeTagQuery.toLowerCase();
+    return tags
+      .filter((t) => t.name.toLowerCase().includes(q))
+      .slice(0, 6);
+  }, [parsed.activeTagQuery, tags]);
+
   const invalidate = () => {
     void qc.invalidateQueries({ queryKey: ["tasks"] });
     void qc.invalidateQueries({ queryKey: ["matrix"] });
+    void qc.invalidateQueries({ queryKey: ["tags"] });
   };
 
   const createTask = useMutation({
     mutationFn: async () => {
-      const prio = PRIORITY_OPTIONS[priorityIdx] ?? PRIORITY_OPTIONS[3];
+      const existingByName = new Map(tags.map((t) => [t.name.toLowerCase(), t.id]));
+      const tagIds: string[] = [];
+
+      for (const name of parsed.tagNames) {
+        const existingId = existingByName.get(name.toLowerCase());
+        if (existingId) {
+          tagIds.push(existingId);
+        } else {
+          const { data: createdTag } = await api.POST("/tags", {
+            body: { name },
+          });
+          if (createdTag?.id) {
+            tagIds.push(createdTag.id);
+          }
+        }
+      }
+
       const { data, error } = await api.POST("/tasks", {
         body: {
-          title: title.trim(),
-          notes: "",
+          title: parsed.cleanTitle,
+          notes: notes.trim(),
           status: "open",
-          list_id: selectedListId,
+          list_id: effectiveListId,
           assignee_id: assigneeId || null,
           visibility,
-          urgency: prio.urgency,
-          importance: prio.importance,
-          due_date: dueDate || null,
+          urgency: effectivePriority.urgency,
+          importance: effectivePriority.importance,
+          due_date: effectiveDueDate,
+          ...(tagIds.length > 0 ? { tag_ids: tagIds } : {}),
         },
       });
       if (error) throw error;
       return data;
     },
     onSuccess: () => {
-      setTitle("");
-      setDueDate("");
+      setRawInput("");
+      setNotes("");
+      setShowNotes(false);
+      setDueDateOverride(null);
+      setPriorityOverride(null);
+      setListOverride(undefined);
+      setMenuOpen(false);
       invalidate();
+      inputRef.current?.focus();
     },
   });
 
@@ -112,15 +227,38 @@ export function TasksView() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!parsed.cleanTitle || createTask.isPending) return;
     createTask.mutate();
   }
 
-  const members = membersQuery.data ?? [];
-  const lists = listsQuery.data ?? [];
-  const tasks = tasksQuery.data ?? [];
-  const listNameById = new Map(lists.map((l) => [l.id, l.name]));
-  const memberNameById = new Map(members.map((m) => [m.user_id, m.display_name]));
+  function handleKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      setShowNotes(true);
+      requestAnimationFrame(() => notesRef.current?.focus());
+    } else if (e.key === "Escape") {
+      if (menuOpen) {
+        setMenuOpen(false);
+      } else if (showNotes && !notes.trim()) {
+        setShowNotes(false);
+      } else {
+        inputRef.current?.blur();
+      }
+    }
+  }
+
+  function applyTagSuggestion(tagName: string) {
+    const next = rawInput.replace(/(^|\s)#[\w-]*$/, `$1#${tagName} `);
+    setRawInput(next);
+    inputRef.current?.focus();
+  }
+
+  const showActiveMeta =
+    priorityOverride !== null ||
+    parsed.priorityIdx !== null ||
+    visibility === "private" ||
+    Boolean(assigneeId) ||
+    parsed.tagNames.length > 0;
 
   return (
     <div>
@@ -133,67 +271,257 @@ export function TasksView() {
         </div>
       </header>
 
-      <form className={`${ui.card} ${s.composer}`} onSubmit={handleSubmit}>
-        <div className={s.composerRow}>
-          <input
-            className={`${ui.input} ${s.composerTitle}`}
-            placeholder="Add a task..."
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <button
-            type="submit"
-            className={ui.primaryBtn}
-            disabled={!title.trim() || createTask.isPending}
-          >
-            <Plus size={15} />
-            Add task
-          </button>
-        </div>
-        <div className={s.composerRow}>
-          <input
-            type="date"
-            className={ui.input}
-            value={dueDate}
-            onChange={(e) => setDueDate(e.target.value)}
-            aria-label="Due date"
-          />
-          <select
-            className={ui.input}
-            value={priorityIdx}
-            onChange={(e) => setPriorityIdx(Number(e.target.value))}
-            aria-label="Priority"
-          >
-            {PRIORITY_OPTIONS.map((opt, idx) => (
-              <option key={opt.label} value={idx}>
-                {opt.label}
-              </option>
+      <div className={s.composerWrap} ref={composerRef}>
+        <form onSubmit={handleSubmit}>
+          <div className={s.composerBar}>
+            <span className={s.plusIcon} aria-hidden="true">
+              <Plus size={16} />
+            </span>
+
+            <div className={s.inputFieldWrap}>
+              {rawInput && (
+                <div ref={highlightRef} className={s.inputHighlightLayer} aria-hidden="true">
+                  {parsed.segments.map((seg, idx) => (
+                    <span key={idx} className={s.tokenHighlight[seg.kind]}>
+                      {seg.text}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <input
+                ref={inputRef}
+                className={`${s.composerInput} ${!rawInput ? s.composerInputPlain : ""}`}
+                placeholder={`Add task to "${destinationLabel}"`}
+                aria-label={`Add task to ${destinationLabel}`}
+                value={rawInput}
+                onChange={(e) => {
+                  setRawInput(e.target.value);
+                  requestAnimationFrame(syncScroll);
+                }}
+                onScroll={syncScroll}
+                onKeyUp={syncScroll}
+                onSelect={syncScroll}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                onKeyDown={handleKeyDown}
+                disabled={createTask.isPending}
+              />
+            </div>
+
+            <div className={s.rightSlot}>
+              {effectiveDueDate && (
+                <button
+                  type="button"
+                  className={s.inlineChip}
+                  onClick={() => setMenuOpen((open) => !open)}
+                  title="Change due date"
+                >
+                  <Calendar size={12} />
+                  {formatShortDate(effectiveDueDate)}
+                </button>
+              )}
+              <button
+                type="button"
+                className={s.inlineIconPill}
+                data-open={menuOpen}
+                aria-label="Task options"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <ChevronDown size={15} />
+              </button>
+            </div>
+          </div>
+
+          {(focused || rawInput || showNotes || showActiveMeta) && (
+            <div className={s.captionRow}>
+              <div className={s.activeMetaHints}>
+                {visibility === "private" && (
+                  <span className={ui.badgeMuted}>
+                    <Lock size={10} /> Private
+                  </span>
+                )}
+                {(priorityOverride !== null || parsed.priorityIdx !== null) && (
+                  <span className={ui.quadrantBadge[effectivePriority.key]}>
+                    {effectivePriority.key}
+                  </span>
+                )}
+                {assigneeId && memberNameById.get(assigneeId) && (
+                  <span className={ui.badgeMuted}>
+                    {memberNameById.get(assigneeId)}
+                  </span>
+                )}
+                {parsed.tagNames.map((t) => (
+                  <span key={t} className={ui.badgeMuted}>
+                    #{t}
+                  </span>
+                ))}
+              </div>
+              {!showNotes && (
+                <button
+                  type="button"
+                  className={s.notesToggle}
+                  onClick={() => {
+                    setShowNotes(true);
+                    requestAnimationFrame(() => notesRef.current?.focus());
+                  }}
+                >
+                  Shift+↵ Add description
+                </button>
+              )}
+            </div>
+          )}
+
+          {showNotes && (
+            <textarea
+              ref={notesRef}
+              className={s.notesArea}
+              placeholder="Add description..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                  e.preventDefault();
+                  if (parsed.cleanTitle && !createTask.isPending) {
+                    createTask.mutate();
+                  }
+                } else if (e.key === "Escape") {
+                  if (!notes.trim()) setShowNotes(false);
+                  inputRef.current?.focus();
+                }
+              }}
+            />
+          )}
+        </form>
+
+        {focused && parsed.activeTagQuery !== null && matchingTags.length > 0 && !menuOpen && (
+          <div className={s.tagSuggestMenu} role="listbox" aria-label="Tag suggestions">
+            {matchingTags.map((tag) => (
+              <button
+                key={tag.id}
+                type="button"
+                className={s.tagSuggestItem}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  applyTagSuggestion(tag.name);
+                }}
+              >
+                <Hash size={13} />
+                {tag.name}
+              </button>
             ))}
-          </select>
-          <select
-            className={ui.input}
-            value={assigneeId}
-            onChange={(e) => setAssigneeId(e.target.value)}
-            aria-label="Assignee"
-          >
-            <option value="">Assignee: Me (default)</option>
-            {members.map((m) => (
-              <option key={m.user_id} value={m.user_id}>
-                {m.display_name}
-              </option>
-            ))}
-          </select>
-          <select
-            className={ui.input}
-            value={visibility}
-            onChange={(e) => setVisibility(e.target.value as Visibility)}
-            aria-label="Visibility"
-          >
-            <option value="household">Household (syncs)</option>
-            <option value="private">Private (local only)</option>
-          </select>
-        </div>
-      </form>
+          </div>
+        )}
+
+        {menuOpen && (
+          <div className={s.popover} role="dialog" aria-label="Task options">
+            <div className={s.popoverSection}>
+              <span className={s.popoverLabel}>Priority</span>
+              <div className={s.flagRow}>
+                {PRIORITY_OPTIONS.map((opt, idx) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={s.flagBtn[opt.key]}
+                    data-active={effectivePriorityIdx === idx}
+                    title={opt.label}
+                    aria-label={opt.label}
+                    onClick={() => setPriorityOverride(idx)}
+                  >
+                    <Flag size={14} fill={effectivePriorityIdx === idx ? "currentColor" : "none"} />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={s.popoverSection}>
+              <span className={s.popoverLabel}>Due date</span>
+              <div className={s.dateQuickRow}>
+                {[
+                  { label: "Today", iso: addDaysIso(0) },
+                  { label: "Tmr", iso: addDaysIso(1) },
+                  { label: "+7d", iso: addDaysIso(7) },
+                ].map(({ label, iso }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={s.dateQuickBtn}
+                    data-active={effectiveDueDate === iso}
+                    onClick={() => setDueDateOverride(effectiveDueDate === iso ? null : iso)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="date"
+                className={s.popoverSelect}
+                value={effectiveDueDate ?? ""}
+                onChange={(e) => setDueDateOverride(e.target.value || null)}
+                aria-label="Pick due date"
+              />
+            </div>
+
+            <div className={s.popoverDivider} />
+
+            <div className={s.popoverSection}>
+              <span className={s.popoverLabel}>List</span>
+              <select
+                className={s.popoverSelect}
+                value={effectiveListId ?? ""}
+                onChange={(e) => setListOverride(e.target.value || null)}
+                aria-label="Destination list"
+              >
+                <option value="">Household (no list)</option>
+                {lists.map((lst) => (
+                  <option key={lst.id} value={lst.id}>
+                    {lst.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={s.popoverSection}>
+              <span className={s.popoverLabel}>Assignee</span>
+              <select
+                className={s.popoverSelect}
+                value={assigneeId}
+                onChange={(e) => setAssigneeId(e.target.value)}
+                aria-label="Assignee"
+              >
+                <option value="">Me (default)</option>
+                {members.map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {m.display_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={s.popoverSection}>
+              <span className={s.popoverLabel}>Visibility</span>
+              <div className={s.visRow}>
+                <button
+                  type="button"
+                  className={s.visBtn}
+                  data-active={visibility === "household"}
+                  onClick={() => setVisibility("household")}
+                >
+                  <Users size={12} /> Household
+                </button>
+                <button
+                  type="button"
+                  className={s.visBtn}
+                  data-active={visibility === "private"}
+                  onClick={() => setVisibility("private")}
+                >
+                  <Lock size={12} /> Private
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className={s.toolbar}>
         <div className={ui.pillRow}>
@@ -260,17 +588,11 @@ export function TasksView() {
                     <span className={ui.quadrantBadge[task.eisenhower_quadrant]}>
                       {task.eisenhower_quadrant}
                     </span>
-                    <span className={ui.badgeMuted}>
-                      {task.visibility === "private" ? (
-                        <>
-                          <Lock size={10} /> Private
-                        </>
-                      ) : (
-                        <>
-                          <Users size={10} /> Household
-                        </>
-                      )}
-                    </span>
+                    {task.visibility === "private" && (
+                      <span className={ui.badgeMuted} title="Private">
+                        <Lock size={10} /> Private
+                      </span>
+                    )}
                     {task.list_id && listNameById.get(task.list_id) && (
                       <span className={ui.badgeMuted}>
                         {listNameById.get(task.list_id)}
@@ -281,11 +603,11 @@ export function TasksView() {
                         {memberNameById.get(task.assignee_id)}
                       </span>
                     )}
-                    {task.due_date && (
-                      <span className={ui.badgeMuted}>{task.due_date}</span>
-                    )}
                   </div>
                 </div>
+                {task.due_date && (
+                  <span className={s.rightDate}>{formatShortDate(task.due_date)}</span>
+                )}
                 <button
                   type="button"
                   className={s.delBtn}

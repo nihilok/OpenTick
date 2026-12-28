@@ -39,3 +39,6 @@ htmlcov/
 web/node_modules/
 web/dist/
 .playwright-mcp/
+
+# Vendored local agent skill assets (already installed globally)
+.agent/
