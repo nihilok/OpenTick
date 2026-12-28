@@ -20,7 +20,17 @@ export function TasksView() {
   const [title, setTitle] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("household");
+  const [assigneeId, setAssigneeId] = useState<string>("");
   const [priorityIdx, setPriorityIdx] = useState(1);
+
+  const membersQuery = useQuery({
+    queryKey: ["household-members"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/household/members");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const listsQuery = useQuery({
     queryKey: ["lists"],
@@ -61,6 +71,7 @@ export function TasksView() {
           notes: "",
           status: "open",
           list_id: selectedListId,
+          assignee_id: assigneeId || null,
           visibility,
           urgency: prio.urgency,
           importance: prio.importance,
@@ -105,9 +116,11 @@ export function TasksView() {
     createTask.mutate();
   }
 
+  const members = membersQuery.data ?? [];
   const lists = listsQuery.data ?? [];
   const tasks = tasksQuery.data ?? [];
   const listNameById = new Map(lists.map((l) => [l.id, l.name]));
+  const memberNameById = new Map(members.map((m) => [m.user_id, m.display_name]));
 
   return (
     <div>
@@ -154,6 +167,19 @@ export function TasksView() {
             {PRIORITY_OPTIONS.map((opt, idx) => (
               <option key={opt.label} value={idx}>
                 {opt.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className={ui.input}
+            value={assigneeId}
+            onChange={(e) => setAssigneeId(e.target.value)}
+            aria-label="Assignee"
+          >
+            <option value="">Assignee: Me (default)</option>
+            {members.map((m) => (
+              <option key={m.user_id} value={m.user_id}>
+                {m.display_name}
               </option>
             ))}
           </select>
@@ -248,6 +274,11 @@ export function TasksView() {
                     {task.list_id && listNameById.get(task.list_id) && (
                       <span className={ui.badgeMuted}>
                         {listNameById.get(task.list_id)}
+                      </span>
+                    )}
+                    {task.assignee_id && memberNameById.get(task.assignee_id) && (
+                      <span className={ui.badgeMuted}>
+                        {memberNameById.get(task.assignee_id)}
                       </span>
                     )}
                     {task.due_date && (

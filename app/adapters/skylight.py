@@ -108,9 +108,12 @@ class SkylightAdapter:
         summary = str(payload.get("title", "")).strip()
         due_date = payload.get("due_date")
         assignee_id = payload.get("assignee_id")
+        owner_id = payload.get("owner_id")
         category_id = (
-            self.user_category_map.get(str(assignee_id)) if assignee_id is not None else None
-        ) or self.default_category_id
+            (self.user_category_map.get(str(assignee_id)) if assignee_id is not None else None)
+            or (self.user_category_map.get(str(owner_id)) if owner_id is not None else None)
+            or self.default_category_id
+        )
 
         try:
             if remote_id is None:

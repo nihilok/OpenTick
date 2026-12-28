@@ -40,6 +40,7 @@ def compute_task_payload_hash(
 def task_payload_json(task: Task) -> dict[str, Any]:
     return {
         "id": str(task.id),
+        "owner_id": str(task.owner_id),
         "title": task.title,
         "notes": task.notes,
         "status": task.status,
@@ -103,6 +104,7 @@ def build_pg_task_update_returning_sql(columns: list[str]) -> str:
         "    before.status AS old_status, "
         "    before.payload_hash AS old_hash, "
         "    after.id AS id, "
+        "    after.owner_id AS owner_id, "
         "    after.household_id AS household_id, "
         "    after.title AS title, "
         "    after.notes AS notes, "
@@ -124,7 +126,8 @@ def build_pg_task_update_returning_sql(columns: list[str]) -> str:
         "         THEN 'complete' ELSE 'upsert' END, "
         "    c.new_hash, "
         "    jsonb_build_object("
-        "      'id', c.id, 'title', c.title, 'notes', c.notes, 'status', c.status, "
+        "      'id', c.id, 'owner_id', c.owner_id, 'title', c.title, 'notes', c.notes, "
+        "      'status', c.status, "
         "      'due_date', c.due_date, 'list_id', c.list_id, 'assignee_id', c.assignee_id, "
         "      'visibility', c.visibility, 'urgency', c.urgency, 'importance', c.importance"
         "    ) "
