@@ -10,7 +10,7 @@ services:
       POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
     # CRITICAL PG 18: Mount at /var/lib/postgresql (PGDATA=/var/lib/postgresql/18/docker)
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${PG_HOST_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql
       - ./migrations:/docker-entrypoint-initdb.d:ro
