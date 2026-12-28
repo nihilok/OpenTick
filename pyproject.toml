@@ -52,3 +52,6 @@ warn_unused_ignores = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+markers = [
+    "integration: requires a live PostgreSQL 18 database via TEST_DATABASE_URL",
+]

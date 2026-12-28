@@ -38,7 +38,45 @@ jobs:
         run: uv run mypy app tests
 
       - name: Offline pytest suite
-        run: uv run pytest
+        run: uv run pytest -m "not integration"
+
+  postgres-integration:
+    name: PostgreSQL 18 Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: opentick
+          POSTGRES_PASSWORD: opentick-test-password
+          POSTGRES_DB: opentick_test
+          POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U opentick -d opentick_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.14
+        run: uv python install 3.14
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run PG 18 integration tests
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://opentick:opentick-test-password@localhost:5432/opentick_test
+        run: uv run pytest -m integration
 
   secrets:
     name: Gitleaks
