@@ -37,9 +37,10 @@ function HabitCard({
   const qc = useQueryClient();
   const today = todayIsoDate();
   const [expanded, setExpanded] = useState(false);
+  const [justPulsed, setJustPulsed] = useState(false);
 
   const todayEntry = stats?.heatmap.find((entry) => entry.date === today);
-  const todayStatus = todayEntry?.status ?? null;
+  const todayStatus = justPulsed ? "done" : (todayEntry?.status ?? null);
 
   const logToday = useMutation({
     mutationFn: async (status: HabitLogStatus) => {
@@ -53,6 +54,12 @@ function HabitCard({
       void qc.invalidateQueries({ queryKey: ["habit-stats", habit.id] });
     },
   });
+
+  function handleDoneClick() {
+    setJustPulsed(true);
+    logToday.mutate("done");
+    window.setTimeout(() => setJustPulsed(false), 520);
+  }
 
   const deleteHabit = useMutation({
     mutationFn: async () => {
@@ -73,10 +80,15 @@ function HabitCard({
           type="button"
           className={s.checkCircle}
           data-status={todayStatus ?? ""}
+          data-pulse={justPulsed}
           aria-label={`Mark ${habit.name} done today`}
-          onClick={() => logToday.mutate("done")}
+          onClick={handleDoneClick}
         >
-          {todayStatus === "done" && <Check size={14} strokeWidth={3} />}
+          {todayStatus === "done" && (
+            <span className={s.checkIcon}>
+              <Check size={14} strokeWidth={3} />
+            </span>
+          )}
           {todayStatus === "skipped" && <Minus size={13} strokeWidth={2.5} />}
           {todayStatus === "missed" && <X size={13} strokeWidth={2.5} />}
         </button>
@@ -98,8 +110,8 @@ function HabitCard({
           </div>
           {stats && (
             <div className={s.statsRow}>
-              <span>
-                <Flame size={11} style={{ verticalAlign: "-1px" }} />{" "}
+              <span className={s.streakBadge} data-bump={justPulsed}>
+                <Flame size={11} />{" "}
                 <strong className={s.statVal}>{stats.current_streak}</strong>
               </span>
               <span>

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
+import { useState } from "react";
 import { api } from "../api/client";
 import * as ui from "../components/ui.css";
 import * as s from "./MatrixView.css";
@@ -14,6 +15,7 @@ const QUADRANTS = [
 
 export function MatrixView() {
   const qc = useQueryClient();
+  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const matrixQuery = useQuery({
     queryKey: ["matrix"],
     queryFn: async () => {
@@ -36,6 +38,21 @@ export function MatrixView() {
       void qc.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
+
+  function handleComplete(taskId: string) {
+    if (completingIds.has(taskId)) return;
+    setCompletingIds((prev) => new Set(prev).add(taskId));
+    window.setTimeout(() => {
+      completeTask.mutate(taskId);
+      window.setTimeout(() => {
+        setCompletingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(taskId);
+          return next;
+        });
+      }, 260);
+    }, 360);
+  }
 
   const matrix = matrixQuery.data;
 
@@ -68,27 +85,37 @@ export function MatrixView() {
                 <div className={s.emptyPane}>No tasks</div>
               ) : (
                 <div className={s.itemList}>
-                  {items.map((task) => (
-                    <div key={task.id} className={s.item}>
-                      <button
-                        type="button"
-                        className={s.checkCircle[key]}
-                        aria-label={`Complete ${task.title}`}
-                        onClick={() => completeTask.mutate(task.id)}
-                      />
-                      <span className={s.itemTitle} title={task.title}>
-                        {task.title}
-                      </span>
-                      {task.visibility === "private" && (
-                        <span className={s.lockIcon} title="Private">
-                          <Lock size={12} />
+                  {items.map((task) => {
+                    const isCompleting = completingIds.has(task.id);
+                    return (
+                      <div key={task.id} className={s.item} data-completing={isCompleting}>
+                        <button
+                          type="button"
+                          className={s.checkCircle[key]}
+                          data-done={isCompleting}
+                          aria-label={`Complete ${task.title}`}
+                          onClick={() => handleComplete(task.id)}
+                        >
+                          {isCompleting && (
+                            <span className={s.checkIcon}>
+                              <Check size={11} strokeWidth={3} />
+                            </span>
+                          )}
+                        </button>
+                        <span className={s.itemTitle} data-done={isCompleting} title={task.title}>
+                          {task.title}
                         </span>
-                      )}
-                      {task.due_date && (
-                        <span className={s.rightDate}>{formatShortDate(task.due_date)}</span>
-                      )}
-                    </div>
-                  ))}
+                        {task.visibility === "private" && (
+                          <span className={s.lockIcon} title="Private">
+                            <Lock size={12} />
+                          </span>
+                        )}
+                        {task.due_date && (
+                          <span className={s.rightDate}>{formatShortDate(task.due_date)}</span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </section>

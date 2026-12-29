@@ -47,6 +47,8 @@ export function TasksView() {
   const [showNotes, setShowNotes] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
+  const [justDoneIds, setJustDoneIds] = useState<Set<string>>(() => new Set());
 
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [priorityOverride, setPriorityOverride] = useState<number | null>(null);
@@ -224,6 +226,33 @@ export function TasksView() {
     },
     onSuccess: invalidate,
   });
+
+  function handleToggleDone(task: { id: string; status: TaskStatus }) {
+    const markingDone = task.status !== "done";
+    if (!markingDone) {
+      toggleDone.mutate(task);
+      return;
+    }
+    setJustDoneIds((prev) => new Set(prev).add(task.id));
+    if (statusFilter === "open") {
+      setCompletingIds((prev) => new Set(prev).add(task.id));
+    }
+    window.setTimeout(() => {
+      toggleDone.mutate(task);
+      window.setTimeout(() => {
+        setJustDoneIds((prev) => {
+          const next = new Set(prev);
+          next.delete(task.id);
+          return next;
+        });
+        setCompletingIds((prev) => {
+          const next = new Set(prev);
+          next.delete(task.id);
+          return next;
+        });
+      }, 260);
+    }, statusFilter === "open" ? 360 : 80);
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -568,17 +597,24 @@ export function TasksView() {
           <div className={ui.emptyState}>No tasks match this filter.</div>
         ) : (
           tasks.map((task) => {
-            const isDone = task.status === "done";
+            const isJustDone = justDoneIds.has(task.id);
+            const isCompleting = completingIds.has(task.id);
+            const isDone = task.status === "done" || isJustDone;
             return (
-              <div key={task.id} className={s.row}>
+              <div key={task.id} className={s.row} data-completing={isCompleting}>
                 <button
                   type="button"
                   className={s.checkBtn}
                   data-done={isDone}
+                  data-just-done={isJustDone}
                   aria-label={isDone ? "Reopen task" : "Complete task"}
-                  onClick={() => toggleDone.mutate({ id: task.id, status: task.status })}
+                  onClick={() => handleToggleDone({ id: task.id, status: task.status })}
                 >
-                  {isDone && <Check size={12} strokeWidth={3} />}
+                  {isDone && (
+                    <span className={s.checkIcon}>
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                  )}
                 </button>
                 <div className={s.body}>
                   <span className={s.taskTitle} data-done={isDone}>

@@ -1,4 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
+import { checkPop, checkmarkDraw, easeOutExpo, ringBurst, rowExit } from "../theme/motion.css";
 import { vars } from "../theme/tokens.css";
 
 export const composerWrap = style({
@@ -473,6 +474,7 @@ export const row = style({
   gap: vars.space.md,
   padding: `${vars.space.md} ${vars.space.lg}`,
   borderBottom: `1px solid ${vars.color.border}`,
+  transition: `background-color 0.14s ease, opacity 0.24s ${easeOutExpo}`,
   selectors: {
     "&:last-child": {
       borderBottom: "none",
@@ -480,10 +482,14 @@ export const row = style({
     "&:hover": {
       backgroundColor: vars.color.surfaceHover,
     },
+    '&[data-completing="true"]': {
+      animation: `${rowExit} 0.38s ${easeOutExpo} 0.12s forwards`,
+    },
   },
 });
 
 export const checkBtn = style({
+  position: "relative",
   width: "20px",
   height: "20px",
   borderRadius: vars.radius.full,
@@ -494,15 +500,38 @@ export const checkBtn = style({
   cursor: "pointer",
   flexShrink: 0,
   color: vars.color.accentText,
+  transition: `background-color 0.16s ${easeOutExpo}, border-color 0.16s ${easeOutExpo}, transform 0.12s ease`,
   selectors: {
     "&:hover": {
       borderColor: vars.color.accent,
+      backgroundColor: vars.color.accentSoft,
+    },
+    "&:active": {
+      transform: "scale(0.88)",
     },
     '&[data-done="true"]': {
       backgroundColor: vars.color.accent,
       borderColor: vars.color.accent,
     },
+    '&[data-just-done="true"]': {
+      animation: `${checkPop} 0.32s ${easeOutExpo}`,
+    },
+    '&[data-just-done="true"]::after': {
+      content: '""',
+      position: "absolute",
+      inset: "-2px",
+      borderRadius: vars.radius.full,
+      border: `2px solid ${vars.color.accent}`,
+      pointerEvents: "none",
+      animation: `${ringBurst} 0.44s ${easeOutExpo} forwards`,
+    },
   },
+});
+
+export const checkIcon = style({
+  display: "grid",
+  placeItems: "center",
+  animation: `${checkmarkDraw} 0.24s ${easeOutExpo}`,
 });
 
 export const body = style({
@@ -516,10 +545,12 @@ export const body = style({
 export const taskTitle = style({
   fontSize: "14px",
   fontWeight: 500,
+  transition: `color 0.2s ${easeOutExpo}, opacity 0.2s ${easeOutExpo}`,
   selectors: {
     '&[data-done="true"]': {
       textDecoration: "line-through",
       color: vars.color.textSubtle,
+      opacity: 0.78,
     },
   },
 });

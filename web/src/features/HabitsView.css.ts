@@ -1,4 +1,5 @@
 import { style } from "@vanilla-extract/css";
+import { checkPop, checkmarkDraw, easeOutExpo, ringBurst, streakBump } from "../theme/motion.css";
 import { vars } from "../theme/tokens.css";
 
 export const weekStrip = style({
@@ -50,6 +51,7 @@ export const weekCircle = style({
   fontWeight: 600,
   fontVariantNumeric: "tabular-nums",
   color: vars.color.textMuted,
+  transition: `background-color 0.2s ${easeOutExpo}, border-color 0.2s ${easeOutExpo}, color 0.2s ${easeOutExpo}`,
   selectors: {
     '&[data-today="true"]': {
       borderColor: vars.color.accent,
@@ -59,6 +61,7 @@ export const weekCircle = style({
       backgroundColor: vars.color.accentSoft,
       borderColor: vars.color.accent,
       color: vars.color.accent,
+      animation: `${checkPop} 0.34s ${easeOutExpo}`,
     },
   },
 });
@@ -160,6 +163,7 @@ export const cardMain = style({
 });
 
 export const checkCircle = style({
+  position: "relative",
   width: "26px",
   height: "26px",
   borderRadius: vars.radius.full,
@@ -170,15 +174,30 @@ export const checkCircle = style({
   placeItems: "center",
   cursor: "pointer",
   flexShrink: 0,
-  transition: "background-color 0.14s ease, border-color 0.14s ease",
+  transition: `background-color 0.16s ${easeOutExpo}, border-color 0.16s ${easeOutExpo}, transform 0.12s ease`,
   selectors: {
     "&:hover": {
       borderColor: vars.color.accent,
       backgroundColor: vars.color.accentSoft,
     },
+    "&:active": {
+      transform: "scale(0.86)",
+    },
     '&[data-status="done"]': {
       backgroundColor: vars.color.accent,
       borderColor: vars.color.accent,
+    },
+    '&[data-pulse="true"]': {
+      animation: `${checkPop} 0.34s ${easeOutExpo}`,
+    },
+    '&[data-pulse="true"]::after': {
+      content: '""',
+      position: "absolute",
+      inset: "-3px",
+      borderRadius: vars.radius.full,
+      border: `2px solid ${vars.color.accent}`,
+      pointerEvents: "none",
+      animation: `${ringBurst} 0.48s ${easeOutExpo} forwards`,
     },
     '&[data-status="skipped"]': {
       backgroundColor: vars.color.q3Soft,
@@ -189,6 +208,24 @@ export const checkCircle = style({
       backgroundColor: vars.color.dangerSoft,
       borderColor: vars.color.danger,
       color: vars.color.danger,
+    },
+  },
+});
+
+export const checkIcon = style({
+  display: "grid",
+  placeItems: "center",
+  animation: `${checkmarkDraw} 0.24s ${easeOutExpo}`,
+});
+
+export const streakBadge = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "3px",
+  selectors: {
+    '&[data-bump="true"]': {
+      animation: `${streakBump} 0.36s ${easeOutExpo}`,
+      color: vars.color.accent,
     },
   },
 });
