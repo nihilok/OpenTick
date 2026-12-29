@@ -149,6 +149,7 @@ def process_outbox_batch(
                             last_synced=current,
                         )
                     )
+                    db.flush()
             elif item.op == "complete":
                 if existing_link is not None:
                     adapter.complete(existing_link.remote_id)
@@ -398,19 +399,36 @@ def run_forever(*, poll_interval: float = 5.0, inbound_interval: float = 30.0) -
         inbound_interval,
     )
     while True:
-        with factory() as db:
-            result = process_outbox_batch(db)
-            if result.claimed > 0:
-                logger.info("Processed outbox batch: %s", result)
-            pushed = dispatch_due_notifications(db)
-            if pushed > 0:
-                logger.info("Dispatched %d Web Push notification(s)", pushed)
-            now_mono = time.monotonic()
-            if now_mono - last_inbound >= inbound_interval:
-                pulled = pull_inbound_completions(db)
-                last_inbound = now_mono
-                if pulled > 0:
-                    logger.info("Pulled %d inbound completion(s) from Skylight", pulled)
+        try:
+            with factory() as db:
+                try:
+                    result = process_outbox_batch(db)
+                    if result.claimed > 0:
+                        logger.info("Processed outbox batch: %s", result)
+                except Exception:
+                    db.rollback()
+                    logger.exception("Unhandled error in process_outbox_batch")
+
+                try:
+                    pushed = dispatch_due_notifications(db)
+                    if pushed > 0:
+                        logger.info("Dispatched %d Web Push notification(s)", pushed)
+                except Exception:
+                    db.rollback()
+                    logger.exception("Unhandled error in dispatch_due_notifications")
+
+                now_mono = time.monotonic()
+                if now_mono - last_inbound >= inbound_interval:
+                    try:
+                        pulled = pull_inbound_completions(db)
+                        if pulled > 0:
+                            logger.info("Pulled %d inbound update(s) from Skylight", pulled)
+                    except Exception:
+                        db.rollback()
+                        logger.exception("Unhandled error in pull_inbound_completions")
+                    last_inbound = now_mono
+        except Exception:
+            logger.exception("Unhandled error in sync-worker loop")
         time.sleep(poll_interval)
 
 
