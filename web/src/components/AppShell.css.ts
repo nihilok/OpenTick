@@ -3,28 +3,31 @@ import { vars } from "../theme/tokens.css";
 
 export const shell = style({
   display: "grid",
-  gridTemplateColumns: "228px 1fr",
+  gridTemplateColumns: "60px 1fr",
   minHeight: "100vh",
   backgroundColor: vars.color.bg,
   color: vars.color.text,
   "@media": {
     "(max-width: 760px)": {
       gridTemplateColumns: "1fr",
+      paddingTop: "52px",
       paddingBottom: "68px",
     },
   },
 });
 
-export const sidebar = style({
+export const rail = style({
   display: "flex",
   flexDirection: "column",
+  alignItems: "center",
   justifyContent: "space-between",
-  padding: vars.space.lg,
+  padding: `${vars.space.md} 0`,
   backgroundColor: vars.color.surface,
   borderRight: `1px solid ${vars.color.border}`,
   position: "sticky",
   top: 0,
   height: "100vh",
+  zIndex: 25,
   "@media": {
     "(max-width: 760px)": {
       display: "none",
@@ -32,47 +35,42 @@ export const sidebar = style({
   },
 });
 
-export const brand = style({
+export const railTop = style({
   display: "flex",
+  flexDirection: "column",
   alignItems: "center",
-  gap: vars.space.sm,
-  fontSize: "17px",
-  fontWeight: 700,
-  letterSpacing: "-0.02em",
-  marginBottom: vars.space.xl,
+  gap: vars.space.lg,
 });
 
 export const brandDot = style({
-  width: "24px",
-  height: "24px",
-  borderRadius: vars.radius.sm,
+  width: "32px",
+  height: "32px",
+  borderRadius: vars.radius.md,
   backgroundColor: vars.color.accent,
   color: vars.color.accentText,
   display: "grid",
   placeItems: "center",
+  flexShrink: 0,
 });
 
 export const navList = style({
   display: "flex",
   flexDirection: "column",
-  gap: "4px",
+  alignItems: "center",
+  gap: "6px",
 });
 
 export const navButton = style({
-  display: "flex",
-  alignItems: "center",
-  gap: vars.space.sm,
-  width: "100%",
-  padding: `${vars.space.sm} ${vars.space.md}`,
+  display: "grid",
+  placeItems: "center",
+  width: "38px",
+  height: "38px",
   borderRadius: vars.radius.md,
   border: "none",
   backgroundColor: "transparent",
   color: vars.color.textMuted,
-  fontSize: "14px",
-  fontWeight: 500,
   cursor: "pointer",
-  textAlign: "left",
-  transition: "background-color 0.12s ease, color 0.12s ease",
+  transition: "background-color 0.14s ease, color 0.14s ease",
   selectors: {
     "&:hover": {
       backgroundColor: vars.color.surfaceHover,
@@ -81,55 +79,45 @@ export const navButton = style({
     '&[data-active="true"]': {
       backgroundColor: vars.color.accentSoft,
       color: vars.color.accent,
-      fontWeight: 600,
     },
   },
 });
 
-export const sidebarFooter = style({
+export const railFooter = style({
   display: "flex",
   flexDirection: "column",
-  gap: vars.space.sm,
-  paddingTop: vars.space.md,
+  alignItems: "center",
+  gap: "8px",
+  paddingTop: vars.space.sm,
   borderTop: `1px solid ${vars.color.border}`,
+  width: "38px",
 });
 
-export const userCard = style({
-  display: "flex",
-  flexDirection: "column",
-  gap: "2px",
-  padding: `0 ${vars.space.xs}`,
-});
-
-export const userName = style({
-  fontSize: "13px",
-  fontWeight: 600,
-});
-
-export const userMeta = style({
+export const avatar = style({
+  width: "30px",
+  height: "30px",
+  borderRadius: vars.radius.full,
+  backgroundColor: vars.color.surfaceMuted,
+  border: `1px solid ${vars.color.border}`,
+  color: vars.color.text,
   fontSize: "12px",
-  color: vars.color.textSubtle,
-});
-
-export const footerActions = style({
-  display: "flex",
-  gap: vars.space.xs,
+  fontWeight: 700,
+  display: "grid",
+  placeItems: "center",
+  userSelect: "none",
 });
 
 export const iconBtn = style({
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: "6px",
-  padding: "6px 10px",
+  display: "grid",
+  placeItems: "center",
+  width: "34px",
+  height: "34px",
   borderRadius: vars.radius.sm,
-  border: `1px solid ${vars.color.border}`,
+  border: "none",
   backgroundColor: "transparent",
   color: vars.color.textMuted,
-  fontSize: "12px",
-  fontWeight: 500,
   cursor: "pointer",
-  flex: 1,
+  transition: "background-color 0.14s ease, color 0.14s ease",
   selectors: {
     "&:hover": {
       backgroundColor: vars.color.surfaceHover,
@@ -138,14 +126,52 @@ export const iconBtn = style({
   },
 });
 
+export const mobileHeader = style({
+  display: "none",
+  "@media": {
+    "(max-width: 760px)": {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      position: "fixed",
+      top: 0,
+      left: 0,
+      right: 0,
+      height: "52px",
+      padding: `0 ${vars.space.md}`,
+      backgroundColor: vars.color.surface,
+      borderBottom: `1px solid ${vars.color.border}`,
+      zIndex: 25,
+    },
+  },
+});
+
+export const mobileHeaderLeft = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space.sm,
+});
+
+export const mobileBrandText = style({
+  fontSize: "15px",
+  fontWeight: 700,
+  letterSpacing: "-0.02em",
+});
+
+export const mobileHeaderRight = style({
+  display: "flex",
+  alignItems: "center",
+  gap: "2px",
+});
+
 export const main = style({
   padding: `${vars.space.xl} ${vars.space.xl}`,
-  maxWidth: "1080px",
+  maxWidth: "1180px",
   width: "100%",
   margin: "0 auto",
   "@media": {
     "(max-width: 760px)": {
-      padding: `${vars.space.lg} ${vars.space.md}`,
+      padding: `${vars.space.md} ${vars.space.md} ${vars.space.lg}`,
     },
   },
 });
@@ -164,7 +190,7 @@ export const mobileBar = style({
       height: "60px",
       backgroundColor: vars.color.surface,
       borderTop: `1px solid ${vars.color.border}`,
-      zIndex: 20,
+      zIndex: 25,
     },
   },
 });
@@ -179,7 +205,7 @@ export const mobileTab = style({
   color: vars.color.textSubtle,
   fontSize: "11px",
   fontWeight: 500,
-  padding: "6px 12px",
+  padding: "6px 10px",
   cursor: "pointer",
   selectors: {
     '&[data-active="true"]': {

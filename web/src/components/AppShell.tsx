@@ -24,12 +24,12 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS: { id: NavTab; label: string; icon: typeof CheckSquare }[] = [
-  { id: "tasks", label: "Tasks", icon: CheckSquare },
-  { id: "matrix", label: "Matrix", icon: Grid2X2 },
-  { id: "calendar", label: "Calendar", icon: CalendarDays },
-  { id: "habits", label: "Habits", icon: Flame },
-  { id: "settings", label: "Sync & Import", icon: Settings },
+const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof CheckSquare }[] = [
+  { id: "tasks", label: "Tasks", shortLabel: "Tasks", icon: CheckSquare },
+  { id: "matrix", label: "Eisenhower Matrix", shortLabel: "Matrix", icon: Grid2X2 },
+  { id: "calendar", label: "Calendar", shortLabel: "Calendar", icon: CalendarDays },
+  { id: "habits", label: "Habits", shortLabel: "Habits", icon: Flame },
+  { id: "settings", label: "Sync & Import", shortLabel: "Sync", icon: Settings },
 ];
 
 export function AppShell({
@@ -41,15 +41,14 @@ export function AppShell({
   onLogout,
   children,
 }: AppShellProps) {
+  const initial = (me.user.display_name || "U").trim().charAt(0).toUpperCase();
+
   return (
     <div className={s.shell}>
-      <aside className={s.sidebar}>
-        <div>
-          <div className={s.brand}>
-            <span className={s.brandDot}>
-              <CheckSquare size={14} strokeWidth={2.5} />
-            </span>
-            OpenTick
+      <aside className={s.rail} aria-label="Navigation rail">
+        <div className={s.railTop}>
+          <div className={s.brandDot} title="OpenTick">
+            <CheckSquare size={16} strokeWidth={2.5} />
           </div>
           <nav className={s.navList} aria-label="Primary">
             {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
@@ -58,49 +57,76 @@ export function AppShell({
                 type="button"
                 className={s.navButton}
                 data-active={activeTab === id}
+                title={label}
+                aria-label={label}
+                aria-current={activeTab === id ? "page" : undefined}
                 onClick={() => onTabChange(id)}
               >
-                <Icon size={16} />
-                {label}
+                <Icon size={19} strokeWidth={activeTab === id ? 2.2 : 1.8} />
               </button>
             ))}
           </nav>
         </div>
 
-        <div className={s.sidebarFooter}>
-          <div className={s.userCard}>
-            <span className={s.userName}>{me.user.display_name}</span>
-            <span className={s.userMeta}>
-              {me.household_name} · {me.role}
-            </span>
+        <div className={s.railFooter}>
+          <button
+            type="button"
+            className={s.iconBtn}
+            onClick={onToggleTheme}
+            title={dark ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {dark ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <div
+            className={s.avatar}
+            title={`${me.user.display_name} · ${me.household_name} (${me.role})`}
+          >
+            {initial}
           </div>
-          <div className={s.footerActions}>
-            <button
-              type="button"
-              className={s.iconBtn}
-              onClick={onToggleTheme}
-              title="Toggle theme"
-            >
-              {dark ? <Sun size={14} /> : <Moon size={14} />}
-              {dark ? "Light" : "Dark"}
-            </button>
-            <button
-              type="button"
-              className={s.iconBtn}
-              onClick={onLogout}
-              title="Sign out"
-            >
-              <LogOut size={14} />
-              Sign out
-            </button>
-          </div>
+          <button
+            type="button"
+            className={s.iconBtn}
+            onClick={onLogout}
+            title="Sign out"
+            aria-label="Sign out"
+          >
+            <LogOut size={16} />
+          </button>
         </div>
       </aside>
+
+      <header className={s.mobileHeader}>
+        <div className={s.mobileHeaderLeft}>
+          <div className={s.brandDot} style={{ width: 26, height: 26 }}>
+            <CheckSquare size={14} strokeWidth={2.5} />
+          </div>
+          <span className={s.mobileBrandText}>OpenTick</span>
+        </div>
+        <div className={s.mobileHeaderRight}>
+          <button
+            type="button"
+            className={s.iconBtn}
+            onClick={onToggleTheme}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {dark ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <button
+            type="button"
+            className={s.iconBtn}
+            onClick={onLogout}
+            aria-label="Sign out"
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+      </header>
 
       <main className={s.main}>{children}</main>
 
       <nav className={s.mobileBar} aria-label="Mobile navigation">
-        {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+        {NAV_ITEMS.map(({ id, shortLabel, icon: Icon }) => (
           <button
             key={id}
             type="button"
@@ -108,8 +134,8 @@ export function AppShell({
             data-active={activeTab === id}
             onClick={() => onTabChange(id)}
           >
-            <Icon size={18} />
-            <span>{label}</span>
+            <Icon size={18} strokeWidth={activeTab === id ? 2.2 : 1.8} />
+            <span>{shortLabel}</span>
           </button>
         ))}
       </nav>

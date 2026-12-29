@@ -148,3 +148,37 @@ globalStyle("button, input, select, textarea", {
   fontSize: "inherit",
   color: "inherit",
 });
+
+globalStyle("::selection", {
+  backgroundColor: vars.color.accentSoft,
+  color: vars.color.text,
+});
+
+globalStyle(":focus-visible", {
+  outline: `2px solid ${vars.color.accent}`,
+  outlineOffset: "2px",
+});
+
+globalStyle("input, textarea", {
+  caretColor: vars.color.accent,
+});
+
+globalStyle("::-webkit-scrollbar", {
+  width: "8px",
+  height: "8px",
+});
+
+globalStyle("::-webkit-scrollbar-track", {
+  backgroundColor: "transparent",
+});
+
+globalStyle("::-webkit-scrollbar-thumb", {
+  backgroundColor: vars.color.borderStrong,
+  borderRadius: "9999px",
+  border: "2px solid transparent",
+  backgroundClip: "content-box",
+});
+
+globalStyle("::-webkit-scrollbar-thumb:hover", {
+  backgroundColor: vars.color.textSubtle,
+});

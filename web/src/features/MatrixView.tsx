@@ -3,12 +3,13 @@ import { Lock } from "lucide-react";
 import { api } from "../api/client";
 import * as ui from "../components/ui.css";
 import * as s from "./MatrixView.css";
+import { formatShortDate } from "./quickAddParser";
 
 const QUADRANTS = [
   { key: "Q1", title: "Do First", sub: "Urgent & important" },
   { key: "Q2", title: "Schedule", sub: "Important, not urgent" },
   { key: "Q3", title: "Delegate", sub: "Urgent, not important" },
-  { key: "Q4", title: "Backlog", sub: "Neither urgent nor important" },
+  { key: "Q4", title: "Backlog", sub: "Low priority" },
 ] as const;
 
 export function MatrixView() {
@@ -42,8 +43,8 @@ export function MatrixView() {
     <div>
       <header className={ui.pageHeader}>
         <div>
-          <h1 className={ui.title}>Eisenhower Matrix</h1>
-          <p className={ui.subtitle}>Open tasks bucketed by stored quadrant index.</p>
+          <h1 className={ui.title}>Matrix</h1>
+          <p className={ui.subtitle}>Open tasks bucketed by priority quadrant.</p>
         </div>
       </header>
 
@@ -51,37 +52,40 @@ export function MatrixView() {
         {QUADRANTS.map(({ key, title, sub }) => {
           const items = matrix?.[key] ?? [];
           return (
-            <section key={key} className={s.quadrant}>
+            <section key={key} className={s.quadrant} aria-label={`${key} ${title}`}>
               <div className={s.qHeader}>
                 <div className={s.qTitleGroup}>
-                  <span className={s.qTitle}>{title}</span>
+                  <span className={s.qDot[key]} aria-hidden="true" />
+                  <span className={s.qTitle[key]}>{title}</span>
                   <span className={s.qSub}>{sub}</span>
                 </div>
-                <span className={ui.quadrantBadge[key]}>
-                  {key} · {items.length}
-                </span>
+                <span className={s.qCount}>{items.length}</span>
               </div>
 
-              {items.length === 0 ? (
-                <div className={ui.emptyState}>Nothing here.</div>
+              {matrixQuery.isLoading ? (
+                <div className={s.emptyPane}>Loading…</div>
+              ) : items.length === 0 ? (
+                <div className={s.emptyPane}>No tasks</div>
               ) : (
                 <div className={s.itemList}>
                   {items.map((task) => (
                     <div key={task.id} className={s.item}>
                       <button
                         type="button"
-                        className={s.checkCircle}
+                        className={s.checkCircle[key]}
                         aria-label={`Complete ${task.title}`}
                         onClick={() => completeTask.mutate(task.id)}
                       />
-                      <span className={s.itemTitle}>{task.title}</span>
+                      <span className={s.itemTitle} title={task.title}>
+                        {task.title}
+                      </span>
                       {task.visibility === "private" && (
-                        <span className={ui.badgeMuted} title="Private">
-                          <Lock size={10} />
+                        <span className={s.lockIcon} title="Private">
+                          <Lock size={12} />
                         </span>
                       )}
                       {task.due_date && (
-                        <span className={ui.badgeMuted}>{task.due_date}</span>
+                        <span className={s.rightDate}>{formatShortDate(task.due_date)}</span>
                       )}
                     </div>
                   ))}
