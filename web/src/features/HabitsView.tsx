@@ -10,6 +10,7 @@ import {
   type Visibility,
 } from "../api/client";
 import * as ui from "../components/ui.css";
+import { playHabitCompleteSound } from "../theme/sound";
 import * as s from "./HabitsView.css";
 
 function last7DaysIso(todayIso: string): { iso: string; label: string; dayNum: number; isToday: boolean }[] {
@@ -56,6 +57,7 @@ function HabitCard({
   });
 
   function handleDoneClick() {
+    playHabitCompleteSound();
     setJustPulsed(true);
     logToday.mutate("done");
     window.setTimeout(() => setJustPulsed(false), 520);

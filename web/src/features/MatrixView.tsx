@@ -3,6 +3,7 @@ import { Check, Lock } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api/client";
 import * as ui from "../components/ui.css";
+import { playTaskCompleteSound } from "../theme/sound";
 import * as s from "./MatrixView.css";
 import { formatShortDate } from "./quickAddParser";
 
@@ -41,6 +42,7 @@ export function MatrixView() {
 
   function handleComplete(taskId: string) {
     if (completingIds.has(taskId)) return;
+    playTaskCompleteSound();
     setCompletingIds((prev) => new Set(prev).add(taskId));
     window.setTimeout(() => {
       completeTask.mutate(taskId);

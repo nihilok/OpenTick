@@ -7,9 +7,12 @@ import {
   Moon,
   Settings,
   Sun,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { AuthMeResponse } from "../api/client";
+import { isSoundEnabled, setSoundEnabled } from "../theme/sound";
 import * as s from "./AppShell.css";
 
 export type NavTab = "tasks" | "matrix" | "calendar" | "habits" | "settings";
@@ -41,7 +44,14 @@ export function AppShell({
   onLogout,
   children,
 }: AppShellProps) {
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
   const initial = (me.user.display_name || "U").trim().charAt(0).toUpperCase();
+
+  function handleToggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+  }
 
   return (
     <div className={s.shell}>
@@ -69,6 +79,15 @@ export function AppShell({
         </div>
 
         <div className={s.railFooter}>
+          <button
+            type="button"
+            className={s.iconBtn}
+            onClick={handleToggleSound}
+            title={soundOn ? "Mute completion chime" : "Enable completion chime"}
+            aria-label={soundOn ? "Mute completion chime" : "Enable completion chime"}
+          >
+            {soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          </button>
           <button
             type="button"
             className={s.iconBtn}
@@ -104,6 +123,14 @@ export function AppShell({
           <span className={s.mobileBrandText}>OpenTick</span>
         </div>
         <div className={s.mobileHeaderRight}>
+          <button
+            type="button"
+            className={s.iconBtn}
+            onClick={handleToggleSound}
+            aria-label={soundOn ? "Mute completion chime" : "Enable completion chime"}
+          >
+            {soundOn ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          </button>
           <button
             type="button"
             className={s.iconBtn}

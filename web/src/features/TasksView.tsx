@@ -13,6 +13,7 @@ import {
 import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type TaskStatus, type Visibility } from "../api/client";
 import * as ui from "../components/ui.css";
+import { playTaskCompleteSound } from "../theme/sound";
 import { formatShortDate, parseQuickAdd } from "./quickAddParser";
 import * as s from "./TasksView.css";
 
@@ -233,6 +234,7 @@ export function TasksView() {
       toggleDone.mutate(task);
       return;
     }
+    playTaskCompleteSound();
     setJustDoneIds((prev) => new Set(prev).add(task.id));
     if (statusFilter === "open") {
       setCompletingIds((prev) => new Set(prev).add(task.id));
