@@ -118,3 +118,29 @@ def test_pull_inbound_imports_open_mapped_chores_without_echo(db_session: Sessio
     )
     assert count2 == 0
     assert len(db_session.execute(select(Task)).scalars().all()) == 1
+
+
+def test_skylight_upsert_returns_detached_id_on_update() -> None:
+    from app.adapters.skylight import SkylightAdapter
+
+    class FakeClient:
+        def update_chore(self, frame_id: str, remote_id: str, **fields: Any) -> dict[str, Any]:
+            # Simulate Skylight detaching a recurring instance to a new ID.
+            return {"data": {"id": "128542785"}}
+
+    adapter = SkylightAdapter(
+        secret_ref="SKYLIGHT_SECRET",
+        config_json={"frame_id": "5852800"},
+        client_factory=lambda _e, _p: FakeClient(),
+    )
+    import os
+
+    os.environ["SKYLIGHT_SECRET"] = "test@example.com:pw"
+    try:
+        returned = adapter.upsert(
+            {"title": "Empty the box", "due_date": "2027-01-02"},
+            remote_id="116602542-2027-01-02",
+        )
+        assert returned == "128542785"
+    finally:
+        os.environ.pop("SKYLIGHT_SECRET", None)

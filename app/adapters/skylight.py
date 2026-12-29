@@ -130,8 +130,11 @@ class SkylightAdapter:
                 fields["start"] = str(due_date)
             if category_id is not None:
                 fields["category_id"] = category_id
-            client.update_chore(frame_id, remote_id, **fields)
-            return remote_id
+            result = client.update_chore(frame_id, remote_id, **fields)
+            try:
+                return _extract_id(result)
+            except ValueError:
+                return remote_id
         except Exception as exc:
             if self._is_auth_error(exc):
                 raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
