@@ -93,6 +93,7 @@ class TaskCreate(BaseModel):
     importance: BinaryFlag = 0
     status: TaskStatus = "open"
     due_date: dt.date | None = None
+    due_time: dt.time | None = None
     tag_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
@@ -106,6 +107,7 @@ class TaskUpdate(BaseModel):
     importance: BinaryFlag | None = None
     status: TaskStatus | None = None
     due_date: dt.date | None = None
+    due_time: dt.time | None = None
     tag_ids: list[uuid.UUID] | None = None
 
 
@@ -122,6 +124,7 @@ class TaskResponse(BaseModel):
     importance: int
     status: TaskStatus
     due_date: dt.date | None
+    due_time: dt.time | None = None
     payload_hash: str
     eisenhower_quadrant: EisenhowerQuadrant
     priority_score: int
@@ -244,3 +247,28 @@ class CalendarEventResponse(BaseModel):
     end: str
     all_day: bool
     html_link: str = ""
+
+
+class PushConfigResponse(BaseModel):
+    enabled: bool
+    vapid_public_key: str = ""
+
+
+class PushSubscriptionKeys(BaseModel):
+    p256dh: str = Field(min_length=1)
+    auth: str = Field(min_length=1)
+
+
+class PushSubscriptionCreate(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2000)
+    keys: PushSubscriptionKeys
+    user_agent: str = ""
+
+
+class PushSubscriptionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    endpoint: str
+    user_agent: str
+    created_at: dt.datetime

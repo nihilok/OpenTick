@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Upload } from "lucide-react";
-import { useState } from "react";
+import { Bell, BellOff, RefreshCw, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
   API_BASE_URL,
   api,
@@ -10,6 +10,17 @@ import {
 } from "../api/client";
 import * as ui from "../components/ui.css";
 import * as s from "./SettingsView.css";
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = window.atob(base64);
+  const output = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) {
+    output[i] = raw.charCodeAt(i);
+  }
+  return output;
+}
 
 interface SettingsViewProps {
   role: string;
@@ -22,6 +33,96 @@ export function SettingsView({ role }: SettingsViewProps) {
   const [summary, setSummary] = useState<ImportSummaryResponse | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState<string | null>(null);
+
+  const pushSupported =
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window;
+
+  const pushConfigQuery = useQuery({
+    queryKey: ["push-config"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/push/config");
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  useEffect(() => {
+    if (!pushSupported) return;
+    void navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => setPushSubscribed(Boolean(sub)))
+      .catch(() => {
+        // ignore check failure
+      });
+  }, [pushSupported]);
+
+  async function enablePush() {
+    if (!pushSupported || !pushConfigQuery.data?.vapid_public_key) return;
+    setPushBusy(true);
+    setPushMessage(null);
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setPushMessage("Notification permission denied in browser settings.");
+        return;
+      }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(pushConfigQuery.data.vapid_public_key),
+      });
+      const json = sub.toJSON();
+      if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+        setPushMessage("Could not read push subscription keys.");
+        return;
+      }
+      const { error } = await api.POST("/push/subscriptions", {
+        body: {
+          endpoint: json.endpoint,
+          keys: { p256dh: json.keys.p256dh, auth: json.keys.auth },
+          user_agent: navigator.userAgent.slice(0, 200),
+        },
+      });
+      if (error) {
+        setPushMessage("Failed to save push subscription on server.");
+        return;
+      }
+      setPushSubscribed(true);
+      setPushMessage("Notifications enabled for this device.");
+    } catch {
+      setPushMessage("Could not enable push notifications.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
+  async function disablePush() {
+    if (!pushSupported) return;
+    setPushBusy(true);
+    setPushMessage(null);
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await api.DELETE("/push/subscriptions", {
+          params: { query: { endpoint: sub.endpoint } },
+        });
+        await sub.unsubscribe();
+      }
+      setPushSubscribed(false);
+      setPushMessage("Notifications disabled for this device.");
+    } catch {
+      setPushMessage("Could not disable push notifications.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   const integrationsQuery = useQuery({
     queryKey: ["integrations"],
@@ -101,6 +202,49 @@ export function SettingsView({ role }: SettingsViewProps) {
           </p>
         </div>
       </header>
+
+      <section className={ui.card}>
+        <h2 className={s.sectionTitle}>Notifications (Web Push)</h2>
+        <p className={s.sectionSub}>
+          Get notified on this device when a task with a due time is reached.
+        </p>
+
+        {!pushSupported ? (
+          <div className={ui.emptyState}>
+            Push notifications are not supported in this browser.
+          </div>
+        ) : !pushConfigQuery.data?.enabled ? (
+          <div className={ui.emptyState}>
+            Server VAPID keys are not configured yet.
+          </div>
+        ) : (
+          <div className={s.actions}>
+            {pushSubscribed ? (
+              <button
+                type="button"
+                className={ui.ghostBtn}
+                disabled={pushBusy}
+                onClick={() => void disablePush()}
+              >
+                <BellOff size={14} />
+                Disable notifications
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={ui.primaryBtn}
+                disabled={pushBusy}
+                onClick={() => void enablePush()}
+              >
+                <Bell size={14} />
+                Enable notifications
+              </button>
+            )}
+          </div>
+        )}
+
+        {pushMessage && <div className={s.summaryBox}>{pushMessage}</div>}
+      </section>
 
       <section className={ui.card}>
         <h2 className={s.sectionTitle}>Integrations</h2>

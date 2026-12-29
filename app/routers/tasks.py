@@ -56,6 +56,7 @@ def serialize_tasks(db: Session, tasks: list[Task]) -> list[TaskResponse]:
             importance=t.importance,
             status=cast(TaskStatus, t.status),
             due_date=t.due_date,
+            due_time=t.due_time,
             payload_hash=t.payload_hash,
             eisenhower_quadrant=cast(EisenhowerQuadrant, t.eisenhower_quadrant),
             priority_score=t.priority_score,
@@ -182,6 +183,7 @@ def create_task(
         notes=payload.notes,
         status=payload.status,
         due_date=payload.due_date,
+        due_time=payload.due_time,
         list_id=payload.list_id,
         assignee_id=payload.assignee_id,
         visibility=payload.visibility,
@@ -201,6 +203,7 @@ def create_task(
         importance=payload.importance,
         status=payload.status,
         due_date=payload.due_date,
+        due_time=payload.due_time,
         payload_hash=payload_hash,
     )
     db.add(task)

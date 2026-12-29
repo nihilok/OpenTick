@@ -12,6 +12,7 @@ from app.adapters.skylight import resolve_adapter
 from app.config import get_settings
 from app.db import get_session_factory
 from app.models import ExternalLink, IntegrationConnection, SyncOutbox, Task
+from app.push import dispatch_due_notifications
 from app.sync_outbox import compute_task_payload_hash
 
 logger = logging.getLogger("opentick.worker")
@@ -287,6 +288,9 @@ def run_forever(*, poll_interval: float = 5.0, inbound_interval: float = 30.0) -
             result = process_outbox_batch(db)
             if result.claimed > 0:
                 logger.info("Processed outbox batch: %s", result)
+            pushed = dispatch_due_notifications(db)
+            if pushed > 0:
+                logger.info("Dispatched %d Web Push notification(s)", pushed)
             now_mono = time.monotonic()
             if now_mono - last_inbound >= inbound_interval:
                 pulled = pull_inbound_completions(db)

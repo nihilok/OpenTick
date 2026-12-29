@@ -1,51 +1,2023 @@
 {
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenTick API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Healthz",
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Readyz",
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/token": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Token",
+        "description": "OAuth2 password-flow endpoint for Swagger UI Authorize and OpenAPI clients.",
+        "operationId": "token_auth_token_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_token_auth_token_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Logout",
+        "operationId": "logout_auth_logout_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Me",
+        "operationId": "me_auth_me_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/household/members": {
+      "get": {
+        "tags": [
+          "household"
+        ],
+        "summary": "List Members",
+        "operationId": "list_members_household_members_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HouseholdMemberResponse"
+                  },
+                  "title": "Response List Members Household Members Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lists": {
+      "get": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "Get Lists",
+        "operationId": "get_lists_lists_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListResponse"
+                  },
+                  "title": "Response Get Lists Lists Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "lists"
+        ],
+        "summary": "Create List",
+        "operationId": "create_list_lists_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tags": {
+      "get": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "Get Tags",
+        "operationId": "get_tags_tags_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TagResponse"
+                  },
+                  "title": "Response Get Tags Tags Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tags"
+        ],
+        "summary": "Create Tag",
+        "operationId": "create_tag_tags_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "List Tasks",
+        "operationId": "list_tasks_tasks_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "list_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "List Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "open",
+                    "done",
+                    "archived"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "due_date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due Date"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TaskResponse"
+                  },
+                  "title": "Response List Tasks Tasks Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Create Task",
+        "operationId": "create_task_tasks_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}": {
+      "get": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Get Task",
+        "operationId": "get_task_tasks__task_id__get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Update Task",
+        "operationId": "update_task_tasks__task_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Delete Task",
+        "operationId": "delete_task_tasks__task_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Task Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/matrix": {
+      "get": {
+        "tags": [
+          "matrix"
+        ],
+        "summary": "Get Matrix",
+        "operationId": "get_matrix_matrix_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/calendar/events": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "List Calendar Events",
+        "operationId": "list_calendar_events_calendar_events_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarEventResponse"
+                  },
+                  "title": "Response List Calendar Events Calendar Events Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/habits": {
+      "get": {
+        "tags": [
+          "habits"
+        ],
+        "summary": "List Habits",
+        "operationId": "list_habits_habits_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HabitResponse"
+                  },
+                  "title": "Response List Habits Habits Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "habits"
+        ],
+        "summary": "Create Habit",
+        "operationId": "create_habit_habits_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/habits/{habit_id}": {
+      "patch": {
+        "tags": [
+          "habits"
+        ],
+        "summary": "Update Habit",
+        "operationId": "update_habit_habits__habit_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "habit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Habit Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "habits"
+        ],
+        "summary": "Delete Habit",
+        "operationId": "delete_habit_habits__habit_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "habit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Habit Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/habits/{habit_id}/logs": {
+      "post": {
+        "tags": [
+          "habits"
+        ],
+        "summary": "Upsert Habit Log",
+        "operationId": "upsert_habit_log_habits__habit_id__logs_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "habit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Habit Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabitLogUpsert"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitLogResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/habits/{habit_id}/stats": {
+      "get": {
+        "tags": [
+          "habits"
+        ],
+        "summary": "Get Habit Stats",
+        "operationId": "get_habit_stats_habits__habit_id__stats_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "habit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Habit Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabitStatsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/imports/ticktick-csv": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Import Ticktick Csv Route",
+        "operationId": "import_ticktick_csv_route_imports_ticktick_csv_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Dry Run"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "private",
+                "household"
+              ],
+              "type": "string",
+              "default": "household",
+              "title": "Visibility"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_ticktick_csv_route_imports_ticktick_csv_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportSummaryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/integrations": {
+      "get": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "List Integrations",
+        "operationId": "list_integrations_integrations_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IntegrationResponse"
+                  },
+                  "title": "Response List Integrations Integrations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/integrations/{connection_id}": {
+      "patch": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "Update Integration",
+        "operationId": "update_integration_integrations__connection_id__patch",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/integrations/{connection_id}/sync": {
+      "post": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "Trigger Sync",
+        "operationId": "trigger_sync_integrations__connection_id__sync_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncAcceptedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/push/config": {
+      "get": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Get Push Config",
+        "operationId": "get_push_config_push_config_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushConfigResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/push/subscriptions": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Upsert Subscription",
+        "operationId": "upsert_subscription_push_subscriptions_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User-Agent"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushSubscriptionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushSubscriptionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Delete Subscription",
+        "operationId": "delete_subscription_push_subscriptions_delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "endpoint",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Endpoint"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
   "components": {
     "schemas": {
       "AuthMeResponse": {
         "properties": {
-          "household_id": {
-            "format": "uuid",
-            "title": "Household Id",
-            "type": "string"
-          },
-          "household_name": {
-            "title": "Household Name",
-            "type": "string"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
           "user": {
             "$ref": "#/components/schemas/UserResponse"
+          },
+          "household_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Household Id"
+          },
+          "household_name": {
+            "type": "string",
+            "title": "Household Name"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
           }
         },
+        "type": "object",
         "required": [
           "user",
           "household_id",
           "household_name",
           "role"
         ],
-        "title": "AuthMeResponse",
-        "type": "object"
+        "title": "AuthMeResponse"
       },
       "Body_import_ticktick_csv_route_imports_ticktick_csv_post": {
         "properties": {
           "file": {
-            "contentMediaType": "application/octet-stream",
+            "type": "string",
             "format": "binary",
-            "title": "File",
-            "type": "string"
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
           }
         },
+        "type": "object",
         "required": [
           "file"
         ],
-        "title": "Body_import_ticktick_csv_route_imports_ticktick_csv_post",
-        "type": "object"
+        "title": "Body_import_ticktick_csv_route_imports_ticktick_csv_post"
       },
       "Body_token_auth_token_post": {
         "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
           "client_id": {
             "anyOf": [
               {
@@ -68,79 +2040,54 @@
             ],
             "format": "password",
             "title": "Client Secret"
-          },
-          "grant_type": {
-            "anyOf": [
-              {
-                "pattern": "^password$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Grant Type"
-          },
-          "password": {
-            "format": "password",
-            "title": "Password",
-            "type": "string"
-          },
-          "scope": {
-            "default": "",
-            "title": "Scope",
-            "type": "string"
-          },
-          "username": {
-            "title": "Username",
-            "type": "string"
           }
         },
+        "type": "object",
         "required": [
           "username",
           "password"
         ],
-        "title": "Body_token_auth_token_post",
-        "type": "object"
+        "title": "Body_token_auth_token_post"
       },
       "CalendarEventResponse": {
         "properties": {
-          "all_day": {
-            "title": "All Day",
-            "type": "boolean"
-          },
-          "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
-          },
-          "end": {
-            "title": "End",
-            "type": "string"
-          },
-          "html_link": {
-            "default": "",
-            "title": "Html Link",
-            "type": "string"
-          },
           "id": {
-            "title": "Id",
-            "type": "string"
-          },
-          "location": {
-            "default": "",
-            "title": "Location",
-            "type": "string"
-          },
-          "start": {
-            "title": "Start",
-            "type": "string"
+            "type": "string",
+            "title": "Id"
           },
           "summary": {
-            "title": "Summary",
-            "type": "string"
+            "type": "string",
+            "title": "Summary"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "default": ""
+          },
+          "location": {
+            "type": "string",
+            "title": "Location",
+            "default": ""
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          },
+          "all_day": {
+            "type": "boolean",
+            "title": "All Day"
+          },
+          "html_link": {
+            "type": "string",
+            "title": "Html Link",
+            "default": ""
           }
         },
+        "type": "object",
         "required": [
           "id",
           "summary",
@@ -148,8 +2095,7 @@
           "end",
           "all_day"
         ],
-        "title": "CalendarEventResponse",
-        "type": "object"
+        "title": "CalendarEventResponse"
       },
       "HTTPValidationError": {
         "properties": {
@@ -157,43 +2103,47 @@
             "items": {
               "$ref": "#/components/schemas/ValidationError"
             },
-            "title": "Detail",
-            "type": "array"
+            "type": "array",
+            "title": "Detail"
           }
         },
-        "title": "HTTPValidationError",
-        "type": "object"
+        "type": "object",
+        "title": "HTTPValidationError"
       },
       "HabitCreate": {
         "properties": {
-          "frequency_config": {
-            "additionalProperties": true,
-            "title": "Frequency Config",
-            "type": "object"
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "household"
+            ],
+            "title": "Visibility",
+            "default": "private"
           },
           "kind": {
-            "default": "positive",
+            "type": "string",
             "enum": [
               "positive",
               "avoid"
             ],
             "title": "Kind",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
+            "default": "positive"
           },
           "target_type": {
-            "default": "boolean",
+            "type": "string",
             "enum": [
               "boolean",
               "numeric"
             ],
             "title": "Target Type",
-            "type": "string"
+            "default": "boolean"
           },
           "target_value": {
             "anyOf": [
@@ -209,87 +2159,84 @@
             ],
             "title": "Target Value"
           },
-          "visibility": {
-            "default": "private",
-            "enum": [
-              "private",
-              "household"
-            ],
-            "title": "Visibility",
-            "type": "string"
+          "frequency_config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Frequency Config"
           }
         },
+        "type": "object",
         "required": [
           "name"
         ],
-        "title": "HabitCreate",
-        "type": "object"
+        "title": "HabitCreate"
       },
       "HabitHeatmapEntry": {
         "properties": {
           "date": {
+            "type": "string",
             "format": "date",
-            "title": "Date",
-            "type": "string"
+            "title": "Date"
           },
           "status": {
+            "type": "string",
             "enum": [
               "done",
               "skipped",
               "missed"
             ],
-            "title": "Status",
-            "type": "string"
+            "title": "Status"
           },
           "value": {
-            "title": "Value",
-            "type": "string"
+            "type": "string",
+            "title": "Value"
           }
         },
+        "type": "object",
         "required": [
           "date",
           "status",
           "value"
         ],
-        "title": "HabitHeatmapEntry",
-        "type": "object"
+        "title": "HabitHeatmapEntry"
       },
       "HabitLogResponse": {
         "properties": {
-          "habit_id": {
+          "id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Habit Id",
-            "type": "string"
+            "title": "Id"
           },
           "household_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Household Id",
-            "type": "string"
+            "title": "Household Id"
           },
-          "id": {
+          "habit_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "Habit Id"
           },
           "log_date": {
+            "type": "string",
             "format": "date",
-            "title": "Log Date",
-            "type": "string"
+            "title": "Log Date"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
           },
           "status": {
+            "type": "string",
             "enum": [
               "done",
               "skipped",
               "missed"
             ],
-            "title": "Status",
-            "type": "string"
-          },
-          "value": {
-            "title": "Value",
-            "type": "string"
+            "title": "Status"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "household_id",
@@ -298,24 +2245,23 @@
           "value",
           "status"
         ],
-        "title": "HabitLogResponse",
-        "type": "object"
+        "title": "HabitLogResponse"
       },
       "HabitLogUpsert": {
         "properties": {
           "log_date": {
+            "type": "string",
             "format": "date",
-            "title": "Log Date",
-            "type": "string"
+            "title": "Log Date"
           },
           "status": {
+            "type": "string",
             "enum": [
               "done",
               "skipped",
               "missed"
             ],
-            "title": "Status",
-            "type": "string"
+            "title": "Status"
           },
           "value": {
             "anyOf": [
@@ -326,58 +2272,61 @@
                 "type": "string"
               }
             ],
-            "default": "1",
-            "title": "Value"
+            "title": "Value",
+            "default": "1"
           }
         },
+        "type": "object",
         "required": [
           "log_date",
           "status"
         ],
-        "title": "HabitLogUpsert",
-        "type": "object"
+        "title": "HabitLogUpsert"
       },
       "HabitResponse": {
         "properties": {
-          "frequency_config": {
-            "additionalProperties": true,
-            "title": "Frequency Config",
-            "type": "object"
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
           },
           "household_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Household Id",
-            "type": "string"
+            "title": "Household Id"
           },
-          "id": {
+          "owner_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "Owner Id"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "household"
+            ],
+            "title": "Visibility"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
           },
           "kind": {
+            "type": "string",
             "enum": [
               "positive",
               "avoid"
             ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "owner_id": {
-            "format": "uuid",
-            "title": "Owner Id",
-            "type": "string"
+            "title": "Kind"
           },
           "target_type": {
+            "type": "string",
             "enum": [
               "boolean",
               "numeric"
             ],
-            "title": "Target Type",
-            "type": "string"
+            "title": "Target Type"
           },
           "target_value": {
             "anyOf": [
@@ -390,15 +2339,13 @@
             ],
             "title": "Target Value"
           },
-          "visibility": {
-            "enum": [
-              "private",
-              "household"
-            ],
-            "title": "Visibility",
-            "type": "string"
+          "frequency_config": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Frequency Config"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "household_id",
@@ -410,48 +2357,48 @@
           "target_value",
           "frequency_config"
         ],
-        "title": "HabitResponse",
-        "type": "object"
+        "title": "HabitResponse"
       },
       "HabitStatsResponse": {
         "properties": {
-          "completion_rate": {
-            "title": "Completion Rate",
-            "type": "number"
+          "habit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Habit Id"
           },
           "current_streak": {
-            "title": "Current Streak",
-            "type": "integer"
+            "type": "integer",
+            "title": "Current Streak"
           },
-          "habit_id": {
-            "format": "uuid",
-            "title": "Habit Id",
-            "type": "string"
+          "longest_streak": {
+            "type": "integer",
+            "title": "Longest Streak"
+          },
+          "total_done": {
+            "type": "integer",
+            "title": "Total Done"
+          },
+          "total_skipped": {
+            "type": "integer",
+            "title": "Total Skipped"
+          },
+          "total_missed": {
+            "type": "integer",
+            "title": "Total Missed"
+          },
+          "completion_rate": {
+            "type": "number",
+            "title": "Completion Rate"
           },
           "heatmap": {
             "items": {
               "$ref": "#/components/schemas/HabitHeatmapEntry"
             },
-            "title": "Heatmap",
-            "type": "array"
-          },
-          "longest_streak": {
-            "title": "Longest Streak",
-            "type": "integer"
-          },
-          "total_done": {
-            "title": "Total Done",
-            "type": "integer"
-          },
-          "total_missed": {
-            "title": "Total Missed",
-            "type": "integer"
-          },
-          "total_skipped": {
-            "title": "Total Skipped",
-            "type": "integer"
+            "type": "array",
+            "title": "Heatmap"
           }
         },
+        "type": "object",
         "required": [
           "habit_id",
           "current_streak",
@@ -462,44 +2409,16 @@
           "completion_rate",
           "heatmap"
         ],
-        "title": "HabitStatsResponse",
-        "type": "object"
+        "title": "HabitStatsResponse"
       },
       "HabitUpdate": {
         "properties": {
-          "frequency_config": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Frequency Config"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "enum": [
-                  "positive",
-                  "avoid"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kind"
-          },
           "name": {
             "anyOf": [
               {
+                "type": "string",
                 "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -507,14 +2426,44 @@
             ],
             "title": "Name"
           },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "private",
+                  "household"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visibility"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "positive",
+                  "avoid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
           "target_type": {
             "anyOf": [
               {
+                "type": "string",
                 "enum": [
                   "boolean",
                   "numeric"
-                ],
-                "type": "string"
+                ]
               },
               {
                 "type": "null"
@@ -536,63 +2485,61 @@
             ],
             "title": "Target Value"
           },
-          "visibility": {
+          "frequency_config": {
             "anyOf": [
               {
-                "enum": [
-                  "private",
-                  "household"
-                ],
-                "type": "string"
+                "additionalProperties": true,
+                "type": "object"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Visibility"
+            "title": "Frequency Config"
           }
         },
-        "title": "HabitUpdate",
-        "type": "object"
+        "type": "object",
+        "title": "HabitUpdate"
       },
       "HealthResponse": {
         "properties": {
           "status": {
-            "title": "Status",
-            "type": "string"
+            "type": "string",
+            "title": "Status"
           }
         },
+        "type": "object",
         "required": [
           "status"
         ],
-        "title": "HealthResponse",
-        "type": "object"
+        "title": "HealthResponse"
       },
       "HouseholdMemberResponse": {
         "properties": {
-          "display_name": {
-            "title": "Display Name",
-            "type": "string"
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
           },
           "email": {
-            "title": "Email",
-            "type": "string"
+            "type": "string",
+            "title": "Email"
           },
-          "joined_at": {
-            "format": "date-time",
-            "title": "Joined At",
-            "type": "string"
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
           },
           "role": {
-            "title": "Role",
-            "type": "string"
+            "type": "string",
+            "title": "Role"
           },
-          "user_id": {
-            "format": "uuid",
-            "title": "User Id",
-            "type": "string"
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Joined At"
           }
         },
+        "type": "object",
         "required": [
           "user_id",
           "email",
@@ -600,50 +2547,50 @@
           "role",
           "joined_at"
         ],
-        "title": "HouseholdMemberResponse",
-        "type": "object"
+        "title": "HouseholdMemberResponse"
       },
       "ImportSummaryResponse": {
         "properties": {
-          "created_lists": {
-            "title": "Created Lists",
-            "type": "integer"
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run"
           },
-          "created_tags": {
-            "title": "Created Tags",
-            "type": "integer"
+          "total_rows": {
+            "type": "integer",
+            "title": "Total Rows"
           },
           "created_tasks": {
-            "title": "Created Tasks",
-            "type": "integer"
+            "type": "integer",
+            "title": "Created Tasks"
           },
-          "dry_run": {
-            "title": "Dry Run",
-            "type": "boolean"
+          "skipped_tasks": {
+            "type": "integer",
+            "title": "Skipped Tasks"
+          },
+          "created_lists": {
+            "type": "integer",
+            "title": "Created Lists"
+          },
+          "created_tags": {
+            "type": "integer",
+            "title": "Created Tags"
           },
           "lists_preview": {
             "items": {
               "type": "string"
             },
-            "title": "Lists Preview",
-            "type": "array"
-          },
-          "skipped_tasks": {
-            "title": "Skipped Tasks",
-            "type": "integer"
+            "type": "array",
+            "title": "Lists Preview"
           },
           "tags_preview": {
             "items": {
               "type": "string"
             },
-            "title": "Tags Preview",
-            "type": "array"
-          },
-          "total_rows": {
-            "title": "Total Rows",
-            "type": "integer"
+            "type": "array",
+            "title": "Tags Preview"
           }
         },
+        "type": "object",
         "required": [
           "dry_run",
           "total_rows",
@@ -654,52 +2601,52 @@
           "lists_preview",
           "tags_preview"
         ],
-        "title": "ImportSummaryResponse",
-        "type": "object"
+        "title": "ImportSummaryResponse"
       },
       "IntegrationResponse": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "household_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Household Id"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "skylight",
+              "google_calendar"
+            ],
+            "title": "Provider"
+          },
+          "config_json": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Config Json"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
           "auth_state": {
+            "type": "string",
             "enum": [
               "ok",
               "needs_reauth",
               "disabled"
             ],
-            "title": "Auth State",
-            "type": "string"
-          },
-          "config_json": {
-            "additionalProperties": true,
-            "title": "Config Json",
-            "type": "object"
-          },
-          "enabled": {
-            "title": "Enabled",
-            "type": "boolean"
+            "title": "Auth State"
           },
           "has_secret_ref": {
-            "title": "Has Secret Ref",
-            "type": "boolean"
-          },
-          "household_id": {
-            "format": "uuid",
-            "title": "Household Id",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "provider": {
-            "enum": [
-              "skylight",
-              "google_calendar"
-            ],
-            "title": "Provider",
-            "type": "string"
+            "type": "boolean",
+            "title": "Has Secret Ref"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "household_id",
@@ -709,11 +2656,21 @@
           "auth_state",
           "has_secret_ref"
         ],
-        "title": "IntegrationResponse",
-        "type": "object"
+        "title": "IntegrationResponse"
       },
       "IntegrationUpdate": {
         "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
           "config_json": {
             "anyOf": [
               {
@@ -725,24 +2682,19 @@
               }
             ],
             "title": "Config Json"
-          },
-          "enabled": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Enabled"
           }
         },
-        "title": "IntegrationUpdate",
-        "type": "object"
+        "type": "object",
+        "title": "IntegrationUpdate"
       },
       "ListCreate": {
         "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
           "colour": {
             "anyOf": [
               {
@@ -754,30 +2706,51 @@
             ],
             "title": "Colour"
           },
-          "name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
           "visibility": {
-            "default": "household",
+            "type": "string",
             "enum": [
               "private",
               "household"
             ],
             "title": "Visibility",
-            "type": "string"
+            "default": "household"
           }
         },
+        "type": "object",
         "required": [
           "name"
         ],
-        "title": "ListCreate",
-        "type": "object"
+        "title": "ListCreate"
       },
       "ListResponse": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "household_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Household Id"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "household"
+            ],
+            "title": "Visibility"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
           "colour": {
             "anyOf": [
               {
@@ -788,35 +2761,9 @@
               }
             ],
             "title": "Colour"
-          },
-          "household_id": {
-            "format": "uuid",
-            "title": "Household Id",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "owner_id": {
-            "format": "uuid",
-            "title": "Owner Id",
-            "type": "string"
-          },
-          "visibility": {
-            "enum": [
-              "private",
-              "household"
-            ],
-            "title": "Visibility",
-            "type": "string"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "household_id",
@@ -825,51 +2772,50 @@
           "name",
           "colour"
         ],
-        "title": "ListResponse",
-        "type": "object"
+        "title": "ListResponse"
       },
       "LoginRequest": {
         "properties": {
           "email": {
+            "type": "string",
             "format": "email",
-            "title": "Email",
-            "type": "string"
+            "title": "Email"
           },
           "password": {
-            "title": "Password",
-            "type": "string"
+            "type": "string",
+            "title": "Password"
           }
         },
+        "type": "object",
         "required": [
           "email",
           "password"
         ],
-        "title": "LoginRequest",
-        "type": "object"
+        "title": "LoginRequest"
       },
       "LoginResponse": {
         "properties": {
           "access_token": {
-            "title": "Access Token",
-            "type": "string"
-          },
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
+            "type": "string",
+            "title": "Access Token"
           },
           "token_type": {
-            "default": "bearer",
+            "type": "string",
             "title": "Token Type",
-            "type": "string"
+            "default": "bearer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
           }
         },
+        "type": "object",
         "required": [
           "access_token",
           "expires_at"
         ],
-        "title": "LoginResponse",
-        "type": "object"
+        "title": "LoginResponse"
       },
       "MatrixResponse": {
         "properties": {
@@ -877,139 +2823,209 @@
             "items": {
               "$ref": "#/components/schemas/TaskResponse"
             },
-            "title": "Q1",
-            "type": "array"
+            "type": "array",
+            "title": "Q1"
           },
           "Q2": {
             "items": {
               "$ref": "#/components/schemas/TaskResponse"
             },
-            "title": "Q2",
-            "type": "array"
+            "type": "array",
+            "title": "Q2"
           },
           "Q3": {
             "items": {
               "$ref": "#/components/schemas/TaskResponse"
             },
-            "title": "Q3",
-            "type": "array"
+            "type": "array",
+            "title": "Q3"
           },
           "Q4": {
             "items": {
               "$ref": "#/components/schemas/TaskResponse"
             },
-            "title": "Q4",
-            "type": "array"
+            "type": "array",
+            "title": "Q4"
           }
         },
-        "title": "MatrixResponse",
-        "type": "object"
+        "type": "object",
+        "title": "MatrixResponse"
+      },
+      "PushConfigResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "vapid_public_key": {
+            "type": "string",
+            "title": "Vapid Public Key",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "PushConfigResponse"
+      },
+      "PushSubscriptionCreate": {
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Endpoint"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/PushSubscriptionKeys"
+          },
+          "user_agent": {
+            "type": "string",
+            "title": "User Agent",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint",
+          "keys"
+        ],
+        "title": "PushSubscriptionCreate"
+      },
+      "PushSubscriptionKeys": {
+        "properties": {
+          "p256dh": {
+            "type": "string",
+            "minLength": 1,
+            "title": "P256Dh"
+          },
+          "auth": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Auth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "p256dh",
+          "auth"
+        ],
+        "title": "PushSubscriptionKeys"
+      },
+      "PushSubscriptionResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "endpoint": {
+            "type": "string",
+            "title": "Endpoint"
+          },
+          "user_agent": {
+            "type": "string",
+            "title": "User Agent"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "endpoint",
+          "user_agent",
+          "created_at"
+        ],
+        "title": "PushSubscriptionResponse"
       },
       "SyncAcceptedResponse": {
         "properties": {
           "connection_id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Connection Id",
-            "type": "string"
-          },
-          "pending_outbox_count": {
-            "title": "Pending Outbox Count",
-            "type": "integer"
+            "title": "Connection Id"
           },
           "status": {
+            "type": "string",
             "const": "accepted",
-            "default": "accepted",
             "title": "Status",
-            "type": "string"
+            "default": "accepted"
+          },
+          "pending_outbox_count": {
+            "type": "integer",
+            "title": "Pending Outbox Count"
           }
         },
+        "type": "object",
         "required": [
           "connection_id",
           "pending_outbox_count"
         ],
-        "title": "SyncAcceptedResponse",
-        "type": "object"
+        "title": "SyncAcceptedResponse"
       },
       "TagCreate": {
         "properties": {
           "name": {
+            "type": "string",
             "maxLength": 100,
             "minLength": 1,
-            "title": "Name",
-            "type": "string"
+            "title": "Name"
           }
         },
+        "type": "object",
         "required": [
           "name"
         ],
-        "title": "TagCreate",
-        "type": "object"
+        "title": "TagCreate"
       },
       "TagResponse": {
         "properties": {
-          "household_id": {
-            "format": "uuid",
-            "title": "Household Id",
-            "type": "string"
-          },
           "id": {
+            "type": "string",
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
+            "title": "Id"
+          },
+          "household_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Household Id"
           },
           "name": {
-            "title": "Name",
-            "type": "string"
+            "type": "string",
+            "title": "Name"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "household_id",
           "name"
         ],
-        "title": "TagResponse",
-        "type": "object"
+        "title": "TagResponse"
       },
       "TaskCreate": {
         "properties": {
-          "assignee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assignee Id"
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Title"
           },
-          "due_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due Date"
-          },
-          "importance": {
-            "default": 0,
-            "enum": [
-              0,
-              1
-            ],
-            "title": "Importance",
-            "type": "integer"
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
           },
           "list_id": {
             "anyOf": [
               {
-                "format": "uuid",
-                "type": "string"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
@@ -1017,67 +3033,11 @@
             ],
             "title": "List Id"
           },
-          "notes": {
-            "default": "",
-            "title": "Notes",
-            "type": "string"
-          },
-          "status": {
-            "default": "open",
-            "enum": [
-              "open",
-              "done",
-              "archived"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "tag_ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Tag Ids",
-            "type": "array"
-          },
-          "title": {
-            "maxLength": 500,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          },
-          "urgency": {
-            "default": 0,
-            "enum": [
-              0,
-              1
-            ],
-            "title": "Urgency",
-            "type": "integer"
-          },
-          "visibility": {
-            "default": "household",
-            "enum": [
-              "private",
-              "household"
-            ],
-            "title": "Visibility",
-            "type": "string"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "title": "TaskCreate",
-        "type": "object"
-      },
-      "TaskResponse": {
-        "properties": {
           "assignee_id": {
             "anyOf": [
               {
-                "format": "uuid",
-                "type": "string"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
@@ -1085,11 +3045,48 @@
             ],
             "title": "Assignee Id"
           },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "household"
+            ],
+            "title": "Visibility",
+            "default": "household"
+          },
+          "urgency": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Urgency",
+            "default": 0
+          },
+          "importance": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "title": "Importance",
+            "default": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "archived"
+            ],
+            "title": "Status",
+            "default": "open"
+          },
           "due_date": {
             "anyOf": [
               {
-                "format": "date",
-                "type": "string"
+                "type": "string",
+                "format": "date"
               },
               {
                 "type": "null"
@@ -1097,102 +3094,168 @@
             ],
             "title": "Due Date"
           },
+          "due_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Time"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Tag Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "title": "TaskCreate"
+      },
+      "TaskResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "household_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Household Id"
+          },
+          "owner_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Owner Id"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "list_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Id"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "private",
+              "household"
+            ],
+            "title": "Visibility"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "urgency": {
+            "type": "integer",
+            "title": "Urgency"
+          },
+          "importance": {
+            "type": "integer",
+            "title": "Importance"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "done",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "due_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Time"
+          },
+          "payload_hash": {
+            "type": "string",
+            "title": "Payload Hash"
+          },
           "eisenhower_quadrant": {
+            "type": "string",
             "enum": [
               "Q1",
               "Q2",
               "Q3",
               "Q4"
             ],
-            "title": "Eisenhower Quadrant",
-            "type": "string"
-          },
-          "household_id": {
-            "format": "uuid",
-            "title": "Household Id",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "importance": {
-            "title": "Importance",
-            "type": "integer"
-          },
-          "is_actionable": {
-            "title": "Is Actionable",
-            "type": "boolean"
-          },
-          "list_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "List Id"
-          },
-          "notes": {
-            "title": "Notes",
-            "type": "string"
-          },
-          "owner_id": {
-            "format": "uuid",
-            "title": "Owner Id",
-            "type": "string"
-          },
-          "payload_hash": {
-            "title": "Payload Hash",
-            "type": "string"
+            "title": "Eisenhower Quadrant"
           },
           "priority_score": {
-            "title": "Priority Score",
-            "type": "integer"
+            "type": "integer",
+            "title": "Priority Score"
           },
-          "status": {
-            "enum": [
-              "open",
-              "done",
-              "archived"
-            ],
-            "title": "Status",
-            "type": "string"
+          "is_actionable": {
+            "type": "boolean",
+            "title": "Is Actionable"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
           },
           "tag_ids": {
             "items": {
-              "format": "uuid",
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             },
-            "title": "Tag Ids",
-            "type": "array"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "urgency": {
-            "title": "Urgency",
-            "type": "integer"
-          },
-          "visibility": {
-            "enum": [
-              "private",
-              "household"
-            ],
-            "title": "Visibility",
-            "type": "string"
+            "type": "array",
+            "title": "Tag Ids"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "household_id",
@@ -1212,61 +3275,22 @@
           "is_actionable",
           "updated_at"
         ],
-        "title": "TaskResponse",
-        "type": "object"
+        "title": "TaskResponse"
       },
       "TaskUpdate": {
         "properties": {
-          "assignee_id": {
+          "title": {
             "anyOf": [
               {
-                "format": "uuid",
-                "type": "string"
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Assignee Id"
-          },
-          "due_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due Date"
-          },
-          "importance": {
-            "anyOf": [
-              {
-                "enum": [
-                  0,
-                  1
-                ],
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Importance"
-          },
-          "list_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "List Id"
+            "title": "Title"
           },
           "notes": {
             "anyOf": [
@@ -1279,15 +3303,84 @@
             ],
             "title": "Notes"
           },
+          "list_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Id"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee Id"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "private",
+                  "household"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visibility"
+          },
+          "urgency": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Urgency"
+          },
+          "importance": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Importance"
+          },
           "status": {
             "anyOf": [
               {
+                "type": "string",
                 "enum": [
                   "open",
                   "done",
                   "archived"
-                ],
-                "type": "string"
+                ]
               },
               {
                 "type": "null"
@@ -1295,12 +3388,36 @@
             ],
             "title": "Status"
           },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "due_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Time"
+          },
           "tag_ids": {
             "anyOf": [
               {
                 "items": {
-                  "format": "uuid",
-                  "type": "string"
+                  "type": "string",
+                  "format": "uuid"
                 },
                 "type": "array"
               },
@@ -1309,87 +3426,37 @@
               }
             ],
             "title": "Tag Ids"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "maxLength": 500,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "urgency": {
-            "anyOf": [
-              {
-                "enum": [
-                  0,
-                  1
-                ],
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Urgency"
-          },
-          "visibility": {
-            "anyOf": [
-              {
-                "enum": [
-                  "private",
-                  "household"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Visibility"
           }
         },
-        "title": "TaskUpdate",
-        "type": "object"
+        "type": "object",
+        "title": "TaskUpdate"
       },
       "UserResponse": {
         "properties": {
-          "display_name": {
-            "title": "Display Name",
-            "type": "string"
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
           },
           "email": {
-            "title": "Email",
-            "type": "string"
+            "type": "string",
+            "title": "Email"
           },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
           }
         },
+        "type": "object",
         "required": [
           "id",
           "email",
           "display_name"
         ],
-        "title": "UserResponse",
-        "type": "object"
+        "title": "UserResponse"
       },
       "ValidationError": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
-          },
-          "input": {
-            "title": "Input"
-          },
           "loc": {
             "items": {
               "anyOf": [
@@ -1401,1791 +3468,43 @@
                 }
               ]
             },
-            "title": "Location",
-            "type": "array"
+            "type": "array",
+            "title": "Location"
           },
           "msg": {
-            "title": "Message",
-            "type": "string"
+            "type": "string",
+            "title": "Message"
           },
           "type": {
-            "title": "Error Type",
-            "type": "string"
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
           }
         },
+        "type": "object",
         "required": [
           "loc",
           "msg",
           "type"
         ],
-        "title": "ValidationError",
-        "type": "object"
+        "title": "ValidationError"
       }
     },
     "securitySchemes": {
       "OAuth2PasswordBearer": {
+        "type": "oauth2",
         "flows": {
           "password": {
             "scopes": {},
             "tokenUrl": "/auth/token"
           }
-        },
-        "type": "oauth2"
-      }
-    }
-  },
-  "info": {
-    "title": "OpenTick API",
-    "version": "0.1.0"
-  },
-  "openapi": "3.1.0",
-  "paths": {
-    "/auth/login": {
-      "post": {
-        "operationId": "login_auth_login_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Login",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/auth/logout": {
-      "post": {
-        "operationId": "logout_auth_logout_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Logout",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/auth/me": {
-      "get": {
-        "operationId": "me_auth_me_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthMeResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Me",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/auth/token": {
-      "post": {
-        "description": "OAuth2 password-flow endpoint for Swagger UI Authorize and OpenAPI clients.",
-        "operationId": "token_auth_token_post",
-        "requestBody": {
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_token_auth_token_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Token",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/calendar/events": {
-      "get": {
-        "operationId": "list_calendar_events_calendar_events_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "after",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "After"
-            }
-          },
-          {
-            "in": "query",
-            "name": "before",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Before"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CalendarEventResponse"
-                  },
-                  "title": "Response List Calendar Events Calendar Events Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "List Calendar Events",
-        "tags": [
-          "calendar"
-        ]
-      }
-    },
-    "/habits": {
-      "get": {
-        "operationId": "list_habits_habits_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/HabitResponse"
-                  },
-                  "title": "Response List Habits Habits Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "List Habits",
-        "tags": [
-          "habits"
-        ]
-      },
-      "post": {
-        "operationId": "create_habit_habits_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HabitCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HabitResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Create Habit",
-        "tags": [
-          "habits"
-        ]
-      }
-    },
-    "/habits/{habit_id}": {
-      "delete": {
-        "operationId": "delete_habit_habits__habit_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "habit_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Habit Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Delete Habit",
-        "tags": [
-          "habits"
-        ]
-      },
-      "patch": {
-        "operationId": "update_habit_habits__habit_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "habit_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Habit Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HabitUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HabitResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Update Habit",
-        "tags": [
-          "habits"
-        ]
-      }
-    },
-    "/habits/{habit_id}/logs": {
-      "post": {
-        "operationId": "upsert_habit_log_habits__habit_id__logs_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "habit_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Habit Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HabitLogUpsert"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HabitLogResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Upsert Habit Log",
-        "tags": [
-          "habits"
-        ]
-      }
-    },
-    "/habits/{habit_id}/stats": {
-      "get": {
-        "operationId": "get_habit_stats_habits__habit_id__stats_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "habit_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Habit Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "as_of",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "As Of"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HabitStatsResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Habit Stats",
-        "tags": [
-          "habits"
-        ]
-      }
-    },
-    "/healthz": {
-      "get": {
-        "operationId": "healthz_healthz_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Healthz",
-        "tags": [
-          "health"
-        ]
-      }
-    },
-    "/household/members": {
-      "get": {
-        "operationId": "list_members_household_members_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/HouseholdMemberResponse"
-                  },
-                  "title": "Response List Members Household Members Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "List Members",
-        "tags": [
-          "household"
-        ]
-      }
-    },
-    "/imports/ticktick-csv": {
-      "post": {
-        "operationId": "import_ticktick_csv_route_imports_ticktick_csv_post",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "dry_run",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Dry Run",
-              "type": "boolean"
-            }
-          },
-          {
-            "in": "query",
-            "name": "visibility",
-            "required": false,
-            "schema": {
-              "default": "household",
-              "enum": [
-                "private",
-                "household"
-              ],
-              "title": "Visibility",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_import_ticktick_csv_route_imports_ticktick_csv_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ImportSummaryResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Import Ticktick Csv Route",
-        "tags": [
-          "imports"
-        ]
-      }
-    },
-    "/integrations": {
-      "get": {
-        "operationId": "list_integrations_integrations_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/IntegrationResponse"
-                  },
-                  "title": "Response List Integrations Integrations Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "List Integrations",
-        "tags": [
-          "integrations"
-        ]
-      }
-    },
-    "/integrations/{connection_id}": {
-      "patch": {
-        "operationId": "update_integration_integrations__connection_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "connection_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Connection Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IntegrationUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IntegrationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Update Integration",
-        "tags": [
-          "integrations"
-        ]
-      }
-    },
-    "/integrations/{connection_id}/sync": {
-      "post": {
-        "operationId": "trigger_sync_integrations__connection_id__sync_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "connection_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Connection Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SyncAcceptedResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Trigger Sync",
-        "tags": [
-          "integrations"
-        ]
-      }
-    },
-    "/lists": {
-      "get": {
-        "operationId": "get_lists_lists_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ListResponse"
-                  },
-                  "title": "Response Get Lists Lists Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Lists",
-        "tags": [
-          "lists"
-        ]
-      },
-      "post": {
-        "operationId": "create_list_lists_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ListCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ListResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Create List",
-        "tags": [
-          "lists"
-        ]
-      }
-    },
-    "/matrix": {
-      "get": {
-        "operationId": "get_matrix_matrix_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MatrixResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Matrix",
-        "tags": [
-          "matrix"
-        ]
-      }
-    },
-    "/readyz": {
-      "get": {
-        "operationId": "readyz_readyz_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Readyz",
-        "tags": [
-          "health"
-        ]
-      }
-    },
-    "/tags": {
-      "get": {
-        "operationId": "get_tags_tags_get",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TagResponse"
-                  },
-                  "title": "Response Get Tags Tags Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Tags",
-        "tags": [
-          "tags"
-        ]
-      },
-      "post": {
-        "operationId": "create_tag_tags_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TagCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TagResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Create Tag",
-        "tags": [
-          "tags"
-        ]
-      }
-    },
-    "/tasks": {
-      "get": {
-        "operationId": "list_tasks_tasks_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "list_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "List Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "open",
-                    "done",
-                    "archived"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status"
-            }
-          },
-          {
-            "in": "query",
-            "name": "due_date",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Due Date"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/TaskResponse"
-                  },
-                  "title": "Response List Tasks Tasks Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "List Tasks",
-        "tags": [
-          "tasks"
-        ]
-      },
-      "post": {
-        "operationId": "create_task_tasks_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Create Task",
-        "tags": [
-          "tasks"
-        ]
-      }
-    },
-    "/tasks/{task_id}": {
-      "delete": {
-        "operationId": "delete_task_tasks__task_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Task Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Delete Task",
-        "tags": [
-          "tasks"
-        ]
-      },
-      "get": {
-        "operationId": "get_task_tasks__task_id__get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Task Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Get Task",
-        "tags": [
-          "tasks"
-        ]
-      },
-      "patch": {
-        "operationId": "update_task_tasks__task_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "task_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Task Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "header",
-            "name": "X-Household-Id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Household-Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TaskUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "OAuth2PasswordBearer": []
-          }
-        ],
-        "summary": "Update Task",
-        "tags": [
-          "tasks"
-        ]
+        }
       }
     }
   }

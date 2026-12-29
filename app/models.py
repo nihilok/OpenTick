@@ -19,6 +19,7 @@ from sqlalchemy import (
     SmallInteger,
     String,
     Text,
+    Time,
     UniqueConstraint,
     Uuid,
     func,
@@ -176,6 +177,8 @@ class Task(Base):
     )
     status: Mapped[str] = mapped_column(Text, nullable=False, default="open", server_default="open")
     due_date: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
+    due_time: Mapped[dt.time | None] = mapped_column(Time, nullable=True)
+    notified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     payload_hash: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     eisenhower_quadrant: Mapped[str] = mapped_column(
         String(2),
@@ -386,3 +389,25 @@ class SyncOutbox(Base):
         server_default=func.now(),
     )
     locked_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PushSubscription(Base):
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=_new_uuid7)
+    household_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("households.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    endpoint: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    p256dh: Mapped[str] = mapped_column(Text, nullable=False)
+    auth: Mapped[str] = mapped_column(Text, nullable=False)
+    user_agent: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: dt.datetime.now(dt.UTC),
+        server_default=func.now(),
+    )

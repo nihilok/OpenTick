@@ -8,6 +8,7 @@ export interface TextSegment {
 export interface ParsedQuickAdd {
   cleanTitle: string;
   dueDate: string | null;
+  dueTime: string | null;
   dateLabel: string | null;
   priorityIdx: number | null;
   tagNames: string[];
@@ -40,6 +41,13 @@ function toIsoDate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+export function formatShortTime(timeStr: string): string {
+  // Accept "HH:MM" or "HH:MM:SS"
+  const parts = timeStr.split(":");
+  if (parts.length < 2) return timeStr;
+  return `${parts[0].padStart(2, "0")}:${parts[1].padStart(2, "0")}`;
 }
 
 export function formatShortDate(iso: string, today: Date = new Date()): string {
@@ -94,11 +102,29 @@ function resolveDateToken(raw: string, today: Date): { iso: string; label: strin
   return null;
 }
 
+function resolveTimeToken(raw: string): string | null {
+  const m24 = raw.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  if (m24) {
+    return `${m24[1].padStart(2, "0")}:${m24[2]}`;
+  }
+  const m12 = raw.toLowerCase().match(/^(1[0-2]|0?[1-9])(?::([0-5]\d))?(am|pm)$/);
+  if (m12) {
+    let hour = Number(m12[1]);
+    const minute = m12[2] ?? "00";
+    const meridiem = m12[3];
+    if (meridiem === "am" && hour === 12) hour = 0;
+    if (meridiem === "pm" && hour !== 12) hour += 12;
+    return `${String(hour).padStart(2, "0")}:${minute}`;
+  }
+  return null;
+}
+
 const TOKEN_RE =
-  /(^|\s)(#[\w-]+|![1-4]|\d{4}-\d{2}-\d{2}|today|tod|tomorrow|tmr|monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat|sunday|sun)(?=\s|$)/gi;
+  /(^|\s)(#[\w-]+|![1-4]|\d{4}-\d{2}-\d{2}|(?:[01]?\d|2[0-3]):[0-5]\d|(?:1[0-2]|0?[1-9])(?::[0-5]\d)?(?:am|pm)|today|tod|tomorrow|tmr|monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat|sunday|sun)(?=\s|$)/gi;
 
 export function parseQuickAdd(input: string, today: Date = new Date()): ParsedQuickAdd {
   let dueDate: string | null = null;
+  let dueTime: string | null = null;
   let dateLabel: string | null = null;
   let priorityIdx: number | null = null;
   const tagNames: string[] = [];
@@ -132,12 +158,18 @@ export function parseQuickAdd(input: string, today: Date = new Date()): ParsedQu
     } else if (/^![1-4]$/.test(token) && priorityIdx === null) {
       kind = "priority";
       priorityIdx = Number(token.slice(1)) - 1;
-    } else if (dueDate === null) {
-      const resolved = resolveDateToken(token, today);
-      if (resolved) {
+    } else {
+      const resolvedTime: string | null = dueTime === null ? resolveTimeToken(token) : null;
+      if (resolvedTime) {
         kind = "date";
-        dueDate = resolved.iso;
-        dateLabel = resolved.label;
+        dueTime = resolvedTime;
+      } else if (dueDate === null) {
+        const resolved = resolveDateToken(token, today);
+        if (resolved) {
+          kind = "date";
+          dueDate = resolved.iso;
+          dateLabel = resolved.label;
+        }
       }
     }
 
@@ -163,6 +195,7 @@ export function parseQuickAdd(input: string, today: Date = new Date()): ParsedQu
   return {
     cleanTitle,
     dueDate,
+    dueTime,
     dateLabel,
     priorityIdx,
     tagNames,

@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     gcal_client_id: str = ""
     gcal_client_secret: str = ""
     skylight_enabled: bool = False
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:admin@localhost"
 
     @property
     def cors_origin_list(self) -> list[str]:

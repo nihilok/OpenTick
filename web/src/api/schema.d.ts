@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/healthz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Healthz */
+        get: operations["healthz_healthz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/readyz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readyz */
+        get: operations["readyz_readyz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -15,6 +49,26 @@ export interface paths {
         put?: never;
         /** Login */
         post: operations["login_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Token
+         * @description OAuth2 password-flow endpoint for Swagger UI Authorize and OpenAPI clients.
+         */
+        post: operations["token_auth_token_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -55,20 +109,107 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/token": {
+    "/household/members": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Members */
+        get: operations["list_members_household_members_get"];
         put?: never;
-        /**
-         * Token
-         * @description OAuth2 password-flow endpoint for Swagger UI Authorize and OpenAPI clients.
-         */
-        post: operations["token_auth_token_post"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lists */
+        get: operations["get_lists_lists_get"];
+        put?: never;
+        /** Create List */
+        post: operations["create_list_lists_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tags */
+        get: operations["get_tags_tags_get"];
+        put?: never;
+        /** Create Tag */
+        post: operations["create_tag_tags_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tasks */
+        get: operations["list_tasks_tasks_get"];
+        put?: never;
+        /** Create Task */
+        post: operations["create_task_tasks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Task */
+        get: operations["get_task_tasks__task_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Task */
+        delete: operations["delete_task_tasks__task_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Task */
+        patch: operations["update_task_tasks__task_id__patch"];
+        trace?: never;
+    };
+    "/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Matrix */
+        get: operations["get_matrix_matrix_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -162,40 +303,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/healthz": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Healthz */
-        get: operations["healthz_healthz_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/household/members": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Members */
-        get: operations["list_members_household_members_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/imports/ticktick-csv": {
         parameters: {
             query?: never;
@@ -264,33 +371,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/lists": {
+    "/push/config": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Lists */
-        get: operations["get_lists_lists_get"];
-        put?: never;
-        /** Create List */
-        post: operations["create_list_lists_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/matrix": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Matrix */
-        get: operations["get_matrix_matrix_get"];
+        /** Get Push Config */
+        get: operations["get_push_config_push_config_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -299,76 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/readyz": {
+    "/push/subscriptions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Readyz */
-        get: operations["readyz_readyz_get"];
+        get?: never;
         put?: never;
-        post?: never;
-        delete?: never;
+        /** Upsert Subscription */
+        post: operations["upsert_subscription_push_subscriptions_post"];
+        /** Delete Subscription */
+        delete: operations["delete_subscription_push_subscriptions_delete"];
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tags */
-        get: operations["get_tags_tags_get"];
-        put?: never;
-        /** Create Tag */
-        post: operations["create_tag_tags_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tasks */
-        get: operations["list_tasks_tasks_get"];
-        put?: never;
-        /** Create Task */
-        post: operations["create_task_tasks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tasks/{task_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Task */
-        get: operations["get_task_tasks__task_id__get"];
-        put?: never;
-        post?: never;
-        /** Delete Task */
-        delete: operations["delete_task_tasks__task_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Task */
-        patch: operations["update_task_tasks__task_id__patch"];
         trace?: never;
     };
 }
@@ -377,6 +412,7 @@ export interface components {
     schemas: {
         /** AuthMeResponse */
         AuthMeResponse: {
+            user: components["schemas"]["UserResponse"];
             /**
              * Household Id
              * Format: uuid
@@ -386,7 +422,6 @@ export interface components {
             household_name: string;
             /** Role */
             role: string;
-            user: components["schemas"]["UserResponse"];
         };
         /** Body_import_ticktick_csv_route_imports_ticktick_csv_post */
         Body_import_ticktick_csv_route_imports_ticktick_csv_post: {
@@ -398,15 +433,10 @@ export interface components {
         };
         /** Body_token_auth_token_post */
         Body_token_auth_token_post: {
-            /** Client Id */
-            client_id?: string | null;
-            /**
-             * Client Secret
-             * Format: password
-             */
-            client_secret?: string | null;
             /** Grant Type */
             grant_type?: string | null;
+            /** Username */
+            username: string;
             /**
              * Password
              * Format: password
@@ -417,27 +447,25 @@ export interface components {
              * @default
              */
             scope: string;
-            /** Username */
-            username: string;
+            /** Client Id */
+            client_id?: string | null;
+            /**
+             * Client Secret
+             * Format: password
+             */
+            client_secret?: string | null;
         };
         /** CalendarEventResponse */
         CalendarEventResponse: {
-            /** All Day */
-            all_day: boolean;
+            /** Id */
+            id: string;
+            /** Summary */
+            summary: string;
             /**
              * Description
              * @default
              */
             description: string;
-            /** End */
-            end: string;
-            /**
-             * Html Link
-             * @default
-             */
-            html_link: string;
-            /** Id */
-            id: string;
             /**
              * Location
              * @default
@@ -445,8 +473,15 @@ export interface components {
             location: string;
             /** Start */
             start: string;
-            /** Summary */
-            summary: string;
+            /** End */
+            end: string;
+            /** All Day */
+            all_day: boolean;
+            /**
+             * Html Link
+             * @default
+             */
+            html_link: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -455,18 +490,20 @@ export interface components {
         };
         /** HabitCreate */
         HabitCreate: {
-            /** Frequency Config */
-            frequency_config?: {
-                [key: string]: unknown;
-            };
+            /** Name */
+            name: string;
+            /**
+             * Visibility
+             * @default private
+             * @enum {string}
+             */
+            visibility: "private" | "household";
             /**
              * Kind
              * @default positive
              * @enum {string}
              */
             kind: "positive" | "avoid";
-            /** Name */
-            name: string;
             /**
              * Target Type
              * @default boolean
@@ -475,12 +512,10 @@ export interface components {
             target_type: "boolean" | "numeric";
             /** Target Value */
             target_value?: number | string | null;
-            /**
-             * Visibility
-             * @default private
-             * @enum {string}
-             */
-            visibility: "private" | "household";
+            /** Frequency Config */
+            frequency_config?: {
+                [key: string]: unknown;
+            };
         };
         /** HabitHeatmapEntry */
         HabitHeatmapEntry: {
@@ -500,32 +535,32 @@ export interface components {
         /** HabitLogResponse */
         HabitLogResponse: {
             /**
-             * Habit Id
+             * Id
              * Format: uuid
              */
-            habit_id: string;
+            id: string;
             /**
              * Household Id
              * Format: uuid
              */
             household_id: string;
             /**
-             * Id
+             * Habit Id
              * Format: uuid
              */
-            id: string;
+            habit_id: string;
             /**
              * Log Date
              * Format: date
              */
             log_date: string;
+            /** Value */
+            value: string;
             /**
              * Status
              * @enum {string}
              */
             status: "done" | "skipped" | "missed";
-            /** Value */
-            value: string;
         };
         /** HabitLogUpsert */
         HabitLogUpsert: {
@@ -547,32 +582,33 @@ export interface components {
         };
         /** HabitResponse */
         HabitResponse: {
-            /** Frequency Config */
-            frequency_config: {
-                [key: string]: unknown;
-            };
-            /**
-             * Household Id
-             * Format: uuid
-             */
-            household_id: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
             /**
-             * Kind
-             * @enum {string}
+             * Household Id
+             * Format: uuid
              */
-            kind: "positive" | "avoid";
-            /** Name */
-            name: string;
+            household_id: string;
             /**
              * Owner Id
              * Format: uuid
              */
             owner_id: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "private" | "household";
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "positive" | "avoid";
             /**
              * Target Type
              * @enum {string}
@@ -580,50 +616,49 @@ export interface components {
             target_type: "boolean" | "numeric";
             /** Target Value */
             target_value: string | null;
-            /**
-             * Visibility
-             * @enum {string}
-             */
-            visibility: "private" | "household";
+            /** Frequency Config */
+            frequency_config: {
+                [key: string]: unknown;
+            };
         };
         /** HabitStatsResponse */
         HabitStatsResponse: {
-            /** Completion Rate */
-            completion_rate: number;
-            /** Current Streak */
-            current_streak: number;
             /**
              * Habit Id
              * Format: uuid
              */
             habit_id: string;
-            /** Heatmap */
-            heatmap: components["schemas"]["HabitHeatmapEntry"][];
+            /** Current Streak */
+            current_streak: number;
             /** Longest Streak */
             longest_streak: number;
             /** Total Done */
             total_done: number;
-            /** Total Missed */
-            total_missed: number;
             /** Total Skipped */
             total_skipped: number;
+            /** Total Missed */
+            total_missed: number;
+            /** Completion Rate */
+            completion_rate: number;
+            /** Heatmap */
+            heatmap: components["schemas"]["HabitHeatmapEntry"][];
         };
         /** HabitUpdate */
         HabitUpdate: {
-            /** Frequency Config */
-            frequency_config?: {
-                [key: string]: unknown;
-            } | null;
-            /** Kind */
-            kind?: ("positive" | "avoid") | null;
             /** Name */
             name?: string | null;
+            /** Visibility */
+            visibility?: ("private" | "household") | null;
+            /** Kind */
+            kind?: ("positive" | "avoid") | null;
             /** Target Type */
             target_type?: ("boolean" | "numeric") | null;
             /** Target Value */
             target_value?: number | string | null;
-            /** Visibility */
-            visibility?: ("private" | "household") | null;
+            /** Frequency Config */
+            frequency_config?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** HealthResponse */
         HealthResponse: {
@@ -632,88 +667,88 @@ export interface components {
         };
         /** HouseholdMemberResponse */
         HouseholdMemberResponse: {
-            /** Display Name */
-            display_name: string;
-            /** Email */
-            email: string;
-            /**
-             * Joined At
-             * Format: date-time
-             */
-            joined_at: string;
-            /** Role */
-            role: string;
             /**
              * User Id
              * Format: uuid
              */
             user_id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /** Role */
+            role: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
         };
         /** ImportSummaryResponse */
         ImportSummaryResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Total Rows */
+            total_rows: number;
+            /** Created Tasks */
+            created_tasks: number;
+            /** Skipped Tasks */
+            skipped_tasks: number;
             /** Created Lists */
             created_lists: number;
             /** Created Tags */
             created_tags: number;
-            /** Created Tasks */
-            created_tasks: number;
-            /** Dry Run */
-            dry_run: boolean;
             /** Lists Preview */
             lists_preview: string[];
-            /** Skipped Tasks */
-            skipped_tasks: number;
             /** Tags Preview */
             tags_preview: string[];
-            /** Total Rows */
-            total_rows: number;
         };
         /** IntegrationResponse */
         IntegrationResponse: {
-            /**
-             * Auth State
-             * @enum {string}
-             */
-            auth_state: "ok" | "needs_reauth" | "disabled";
-            /** Config Json */
-            config_json: {
-                [key: string]: unknown;
-            };
-            /** Enabled */
-            enabled: boolean;
-            /** Has Secret Ref */
-            has_secret_ref: boolean;
-            /**
-             * Household Id
-             * Format: uuid
-             */
-            household_id: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
             /**
+             * Household Id
+             * Format: uuid
+             */
+            household_id: string;
+            /**
              * Provider
              * @enum {string}
              */
             provider: "skylight" | "google_calendar";
+            /** Config Json */
+            config_json: {
+                [key: string]: unknown;
+            };
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Auth State
+             * @enum {string}
+             */
+            auth_state: "ok" | "needs_reauth" | "disabled";
+            /** Has Secret Ref */
+            has_secret_ref: boolean;
         };
         /** IntegrationUpdate */
         IntegrationUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
             /** Config Json */
             config_json?: {
                 [key: string]: unknown;
             } | null;
-            /** Enabled */
-            enabled?: boolean | null;
         };
         /** ListCreate */
         ListCreate: {
-            /** Colour */
-            colour?: string | null;
             /** Name */
             name: string;
+            /** Colour */
+            colour?: string | null;
             /**
              * Visibility
              * @default household
@@ -723,20 +758,16 @@ export interface components {
         };
         /** ListResponse */
         ListResponse: {
-            /** Colour */
-            colour: string | null;
-            /**
-             * Household Id
-             * Format: uuid
-             */
-            household_id: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /** Name */
-            name: string;
+            /**
+             * Household Id
+             * Format: uuid
+             */
+            household_id: string;
             /**
              * Owner Id
              * Format: uuid
@@ -747,6 +778,10 @@ export interface components {
              * @enum {string}
              */
             visibility: "private" | "household";
+            /** Name */
+            name: string;
+            /** Colour */
+            colour: string | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -763,15 +798,15 @@ export interface components {
             /** Access Token */
             access_token: string;
             /**
-             * Expires At
-             * Format: date-time
-             */
-            expires_at: string;
-            /**
              * Token Type
              * @default bearer
              */
             token_type: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** MatrixResponse */
         MatrixResponse: {
@@ -784,6 +819,51 @@ export interface components {
             /** Q4 */
             Q4?: components["schemas"]["TaskResponse"][];
         };
+        /** PushConfigResponse */
+        PushConfigResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Vapid Public Key
+             * @default
+             */
+            vapid_public_key: string;
+        };
+        /** PushSubscriptionCreate */
+        PushSubscriptionCreate: {
+            /** Endpoint */
+            endpoint: string;
+            keys: components["schemas"]["PushSubscriptionKeys"];
+            /**
+             * User Agent
+             * @default
+             */
+            user_agent: string;
+        };
+        /** PushSubscriptionKeys */
+        PushSubscriptionKeys: {
+            /** P256Dh */
+            p256dh: string;
+            /** Auth */
+            auth: string;
+        };
+        /** PushSubscriptionResponse */
+        PushSubscriptionResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Endpoint */
+            endpoint: string;
+            /** User Agent */
+            user_agent: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** SyncAcceptedResponse */
         SyncAcceptedResponse: {
             /**
@@ -791,14 +871,14 @@ export interface components {
              * Format: uuid
              */
             connection_id: string;
-            /** Pending Outbox Count */
-            pending_outbox_count: number;
             /**
              * Status
              * @default accepted
              * @constant
              */
             status: "accepted";
+            /** Pending Outbox Count */
+            pending_outbox_count: number;
         };
         /** TagCreate */
         TagCreate: {
@@ -808,47 +888,37 @@ export interface components {
         /** TagResponse */
         TagResponse: {
             /**
-             * Household Id
-             * Format: uuid
-             */
-            household_id: string;
-            /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * Household Id
+             * Format: uuid
+             */
+            household_id: string;
             /** Name */
             name: string;
         };
         /** TaskCreate */
         TaskCreate: {
-            /** Assignee Id */
-            assignee_id?: string | null;
-            /** Due Date */
-            due_date?: string | null;
-            /**
-             * Importance
-             * @default 0
-             * @enum {integer}
-             */
-            importance: 0 | 1;
-            /** List Id */
-            list_id?: string | null;
+            /** Title */
+            title: string;
             /**
              * Notes
              * @default
              */
             notes: string;
+            /** List Id */
+            list_id?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
             /**
-             * Status
-             * @default open
+             * Visibility
+             * @default household
              * @enum {string}
              */
-            status: "open" | "done" | "archived";
-            /** Tag Ids */
-            tag_ids?: string[];
-            /** Title */
-            title: string;
+            visibility: "private" | "household";
             /**
              * Urgency
              * @default 0
@@ -856,119 +926,135 @@ export interface components {
              */
             urgency: 0 | 1;
             /**
-             * Visibility
-             * @default household
+             * Importance
+             * @default 0
+             * @enum {integer}
+             */
+            importance: 0 | 1;
+            /**
+             * Status
+             * @default open
              * @enum {string}
              */
-            visibility: "private" | "household";
+            status: "open" | "done" | "archived";
+            /** Due Date */
+            due_date?: string | null;
+            /** Due Time */
+            due_time?: string | null;
+            /** Tag Ids */
+            tag_ids?: string[];
         };
         /** TaskResponse */
         TaskResponse: {
-            /** Assignee Id */
-            assignee_id: string | null;
-            /** Due Date */
-            due_date: string | null;
             /**
-             * Eisenhower Quadrant
-             * @enum {string}
+             * Id
+             * Format: uuid
              */
-            eisenhower_quadrant: "Q1" | "Q2" | "Q3" | "Q4";
+            id: string;
             /**
              * Household Id
              * Format: uuid
              */
             household_id: string;
             /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Importance */
-            importance: number;
-            /** Is Actionable */
-            is_actionable: boolean;
-            /** List Id */
-            list_id: string | null;
-            /** Notes */
-            notes: string;
-            /**
              * Owner Id
              * Format: uuid
              */
             owner_id: string;
-            /** Payload Hash */
-            payload_hash: string;
-            /** Priority Score */
-            priority_score: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "done" | "archived";
-            /** Tag Ids */
-            tag_ids?: string[];
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Urgency */
-            urgency: number;
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** List Id */
+            list_id: string | null;
             /**
              * Visibility
              * @enum {string}
              */
             visibility: "private" | "household";
+            /** Title */
+            title: string;
+            /** Notes */
+            notes: string;
+            /** Urgency */
+            urgency: number;
+            /** Importance */
+            importance: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "done" | "archived";
+            /** Due Date */
+            due_date: string | null;
+            /** Due Time */
+            due_time?: string | null;
+            /** Payload Hash */
+            payload_hash: string;
+            /**
+             * Eisenhower Quadrant
+             * @enum {string}
+             */
+            eisenhower_quadrant: "Q1" | "Q2" | "Q3" | "Q4";
+            /** Priority Score */
+            priority_score: number;
+            /** Is Actionable */
+            is_actionable: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Tag Ids */
+            tag_ids?: string[];
         };
         /** TaskUpdate */
         TaskUpdate: {
-            /** Assignee Id */
-            assignee_id?: string | null;
-            /** Due Date */
-            due_date?: string | null;
-            /** Importance */
-            importance?: (0 | 1) | null;
-            /** List Id */
-            list_id?: string | null;
-            /** Notes */
-            notes?: string | null;
-            /** Status */
-            status?: ("open" | "done" | "archived") | null;
-            /** Tag Ids */
-            tag_ids?: string[] | null;
             /** Title */
             title?: string | null;
-            /** Urgency */
-            urgency?: (0 | 1) | null;
+            /** Notes */
+            notes?: string | null;
+            /** List Id */
+            list_id?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
             /** Visibility */
             visibility?: ("private" | "household") | null;
+            /** Urgency */
+            urgency?: (0 | 1) | null;
+            /** Importance */
+            importance?: (0 | 1) | null;
+            /** Status */
+            status?: ("open" | "done" | "archived") | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Due Time */
+            due_time?: string | null;
+            /** Tag Ids */
+            tag_ids?: string[] | null;
         };
         /** UserResponse */
         UserResponse: {
-            /** Display Name */
-            display_name: string;
-            /** Email */
-            email: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
         };
         /** ValidationError */
         ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
             /** Location */
             loc: (string | number)[];
             /** Message */
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -979,6 +1065,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    healthz_healthz_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    readyz_readyz_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
     login_auth_login_post: {
         parameters: {
             query?: never;
@@ -989,6 +1115,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    token_auth_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_token_auth_token_post"];
             };
         };
         responses: {
@@ -1072,16 +1231,317 @@ export interface operations {
             };
         };
     };
-    token_auth_token_post: {
+    list_members_household_members_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdMemberResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lists_lists_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_list_lists_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/x-www-form-urlencoded": components["schemas"]["Body_token_auth_token_post"];
+                "application/json": components["schemas"]["ListCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tags_tags_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tag_tags_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tasks_tasks_get: {
+        parameters: {
+            query?: {
+                list_id?: string | null;
+                status?: ("open" | "done" | "archived") | null;
+                due_date?: string | null;
+            };
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_task_tasks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_task_tasks__task_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_task_tasks__task_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_task_tasks__task_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskUpdate"];
             };
         };
         responses: {
@@ -1091,7 +1551,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponse"];
+                    "application/json": components["schemas"]["TaskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_matrix_matrix_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1345,57 +1836,6 @@ export interface operations {
             };
         };
     };
-    healthz_healthz_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthResponse"];
-                };
-            };
-        };
-    };
-    list_members_household_members_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HouseholdMemberResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     import_ticktick_csv_route_imports_ticktick_csv_post: {
         parameters: {
             query?: {
@@ -1535,7 +1975,7 @@ export interface operations {
             };
         };
     };
-    get_lists_lists_get: {
+    get_push_config_push_config_get: {
         parameters: {
             query?: never;
             header?: {
@@ -1552,7 +1992,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse"][];
+                    "application/json": components["schemas"]["PushConfigResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1566,10 +2006,11 @@ export interface operations {
             };
         };
     };
-    create_list_lists_post: {
+    upsert_subscription_push_subscriptions_post: {
         parameters: {
             query?: never;
             header?: {
+                "user-agent"?: string | null;
                 "X-Household-Id"?: string | null;
             };
             path?: never;
@@ -1577,7 +2018,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ListCreate"];
+                "application/json": components["schemas"]["PushSubscriptionCreate"];
             };
         };
         responses: {
@@ -1587,7 +2028,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ListResponse"];
+                    "application/json": components["schemas"]["PushSubscriptionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1601,235 +2042,15 @@ export interface operations {
             };
         };
     };
-    get_matrix_matrix_get: {
+    delete_subscription_push_subscriptions_delete: {
         parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MatrixResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    readyz_readyz_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthResponse"];
-                };
-            };
-        };
-    };
-    get_tags_tags_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_tag_tags_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TagCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TagResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tasks_tasks_get: {
-        parameters: {
-            query?: {
-                list_id?: string | null;
-                status?: ("open" | "done" | "archived") | null;
-                due_date?: string | null;
+            query: {
+                endpoint: string;
             };
             header?: {
                 "X-Household-Id"?: string | null;
             };
             path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_task_tasks_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TaskCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_task_tasks__task_id__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path: {
-                task_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_task_tasks__task_id__delete: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path: {
-                task_id: string;
-            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1840,43 +2061,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_task_tasks__task_id__patch: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Household-Id"?: string | null;
-            };
-            path: {
-                task_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TaskUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskResponse"];
-                };
             };
             /** @description Validation Error */
             422: {

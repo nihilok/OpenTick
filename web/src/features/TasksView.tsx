@@ -14,7 +14,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useMemo
 import { api, type TaskStatus, type Visibility } from "../api/client";
 import * as ui from "../components/ui.css";
 import { playTaskCompleteSound } from "../theme/sound";
-import { formatShortDate, parseQuickAdd } from "./quickAddParser";
+import { formatShortDate, formatShortTime, parseQuickAdd } from "./quickAddParser";
 import * as s from "./TasksView.css";
 
 const PRIORITY_OPTIONS: {
@@ -52,6 +52,7 @@ export function TasksView() {
   const [justDoneIds, setJustDoneIds] = useState<Set<string>>(() => new Set());
 
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
+  const [dueTimeOverride, setDueTimeOverride] = useState<string | null>(null);
   const [priorityOverride, setPriorityOverride] = useState<number | null>(null);
   const [listOverride, setListOverride] = useState<string | null | undefined>(undefined);
   const [visibility, setVisibility] = useState<Visibility>("household");
@@ -136,7 +137,9 @@ export function TasksView() {
   const memberNameById = new Map(members.map((m) => [m.user_id, m.display_name]));
 
   const effectiveListId = listOverride === undefined ? selectedListId : listOverride;
-  const effectiveDueDate = dueDateOverride ?? parsed.dueDate;
+  const effectiveDueTime = dueTimeOverride ?? parsed.dueTime;
+  const effectiveDueDate =
+    dueDateOverride ?? parsed.dueDate ?? (effectiveDueTime ? addDaysIso(0) : null);
   const effectivePriorityIdx = priorityOverride ?? parsed.priorityIdx ?? 1;
   const effectivePriority = PRIORITY_OPTIONS[effectivePriorityIdx] ?? PRIORITY_OPTIONS[3];
   const destinationLabel = effectiveListId
@@ -187,6 +190,7 @@ export function TasksView() {
           urgency: effectivePriority.urgency,
           importance: effectivePriority.importance,
           due_date: effectiveDueDate,
+          due_time: effectiveDueTime,
           ...(tagIds.length > 0 ? { tag_ids: tagIds } : {}),
         },
       });
@@ -198,6 +202,7 @@ export function TasksView() {
       setNotes("");
       setShowNotes(false);
       setDueDateOverride(null);
+      setDueTimeOverride(null);
       setPriorityOverride(null);
       setListOverride(undefined);
       setMenuOpen(false);
@@ -349,6 +354,7 @@ export function TasksView() {
                 >
                   <Calendar size={12} />
                   {formatShortDate(effectiveDueDate)}
+                  {effectiveDueTime ? ` ${formatShortTime(effectiveDueTime)}` : ""}
                 </button>
               )}
               <button
@@ -490,6 +496,13 @@ export function TasksView() {
                 value={effectiveDueDate ?? ""}
                 onChange={(e) => setDueDateOverride(e.target.value || null)}
                 aria-label="Pick due date"
+              />
+              <input
+                type="time"
+                className={s.popoverSelect}
+                value={effectiveDueTime ?? ""}
+                onChange={(e) => setDueTimeOverride(e.target.value || null)}
+                aria-label="Pick reminder time"
               />
             </div>
 
@@ -644,7 +657,10 @@ export function TasksView() {
                   </div>
                 </div>
                 {task.due_date && (
-                  <span className={s.rightDate}>{formatShortDate(task.due_date)}</span>
+                  <span className={s.rightDate}>
+                    {formatShortDate(task.due_date)}
+                    {task.due_time ? ` · ${formatShortTime(task.due_time)}` : ""}
+                  </span>
                 )}
                 <button
                   type="button"

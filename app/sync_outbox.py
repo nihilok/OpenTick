@@ -21,12 +21,14 @@ def compute_task_payload_hash(
     visibility: str,
     urgency: int,
     importance: int,
+    due_time: dt.time | None = None,
 ) -> str:
     canonical = {
         "title": title.strip(),
         "notes": notes,
         "status": status,
         "due_date": due_date.isoformat() if due_date is not None else None,
+        "due_time": due_time.isoformat() if due_time is not None else None,
         "list_id": str(list_id) if list_id is not None else None,
         "assignee_id": str(assignee_id) if assignee_id is not None else None,
         "visibility": visibility,
@@ -45,6 +47,7 @@ def task_payload_json(task: Task) -> dict[str, Any]:
         "notes": task.notes,
         "status": task.status,
         "due_date": task.due_date.isoformat() if task.due_date is not None else None,
+        "due_time": task.due_time.isoformat() if task.due_time is not None else None,
         "list_id": str(task.list_id) if task.list_id is not None else None,
         "assignee_id": str(task.assignee_id) if task.assignee_id is not None else None,
         "visibility": task.visibility,
@@ -110,6 +113,7 @@ def build_pg_task_update_returning_sql(columns: list[str]) -> str:
         "    after.notes AS notes, "
         "    after.status AS status, "
         "    after.due_date AS due_date, "
+        "    after.due_time AS due_time, "
         "    after.list_id AS list_id, "
         "    after.assignee_id AS assignee_id, "
         "    after.visibility AS visibility, "
@@ -128,7 +132,8 @@ def build_pg_task_update_returning_sql(columns: list[str]) -> str:
         "    jsonb_build_object("
         "      'id', c.id, 'owner_id', c.owner_id, 'title', c.title, 'notes', c.notes, "
         "      'status', c.status, "
-        "      'due_date', c.due_date, 'list_id', c.list_id, 'assignee_id', c.assignee_id, "
+        "      'due_date', c.due_date, 'due_time', c.due_time, "
+        "      'list_id', c.list_id, 'assignee_id', c.assignee_id, "
         "      'visibility', c.visibility, 'urgency', c.urgency, 'importance', c.importance"
         "    ) "
         "  FROM changed c "
@@ -164,6 +169,7 @@ def apply_task_update_with_outbox(
         "notes": updates.get("notes", task.notes),
         "status": updates.get("status", task.status),
         "due_date": updates.get("due_date", task.due_date),
+        "due_time": updates.get("due_time", task.due_time),
         "list_id": updates.get("list_id", task.list_id),
         "assignee_id": updates.get("assignee_id", task.assignee_id),
         "visibility": updates.get("visibility", task.visibility),
@@ -172,6 +178,15 @@ def apply_task_update_with_outbox(
     }
     new_hash = compute_task_payload_hash(**new_values)
     now = dt.datetime.now(dt.UTC)
+
+    # Reset notified_at if schedule changed or task was reopened.
+    should_reset_notify = (
+        ("due_date" in updates and updates["due_date"] != task.due_date)
+        or ("due_time" in updates and updates["due_time"] != task.due_time)
+        or (old_status == "done" and new_values["status"] == "open")
+    )
+    if should_reset_notify:
+        updates = {**updates, "notified_at": None}
 
     dialect_name = db.get_bind().dialect.name
     if dialect_name == "postgresql":
