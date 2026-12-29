@@ -157,8 +157,8 @@ class SkylightAdapter:
                 raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
             raise
 
-    def list_statuses(self, *, after: str, before: str) -> dict[str, str]:
-        """Return ``{remote_id: status}`` for Skylight chores in the date window."""
+    def list_chores_detailed(self, *, after: str, before: str) -> list[dict[str, Any]]:
+        """Return normalized chore dicts for Skylight chores in the date window."""
         client = self._get_client()
         frame_id = self._resolve_frame_id(client)
         try:
@@ -167,17 +167,50 @@ class SkylightAdapter:
             if self._is_auth_error(exc):
                 raise BoardAuthError(f"Skylight auth rejected: {exc}") from exc
             raise
-        statuses: dict[str, str] = {}
+        results: list[dict[str, Any]] = []
         for item in chores:
             if not isinstance(item, dict):
+                continue
+            raw_id = item.get("id")
+            if raw_id is None:
                 continue
             raw_attrs = item.get("attributes")
             attrs = raw_attrs if isinstance(raw_attrs, dict) else {}
             status = str(attrs.get("status", "")).strip()
-            raw_id = item.get("id")
-            if raw_id is not None and status:
-                statuses[str(raw_id)] = status
-        return statuses
+            summary = str(attrs.get("summary", "")).strip()
+            start = attrs.get("start")
+            start_time = attrs.get("start_time")
+
+            category_id: str | None = None
+            raw_rels = item.get("relationships")
+            if isinstance(raw_rels, dict):
+                cat_rel = raw_rels.get("category")
+                if isinstance(cat_rel, dict):
+                    cat_data = cat_rel.get("data")
+                    if isinstance(cat_data, dict) and cat_data.get("id") is not None:
+                        category_id = str(cat_data["id"])
+            if category_id is None and attrs.get("category_id") is not None:
+                category_id = str(attrs["category_id"])
+
+            results.append(
+                {
+                    "remote_id": str(raw_id),
+                    "title": summary,
+                    "status": status,
+                    "due_date": str(start).strip()[:10] if start else None,
+                    "due_time": str(start_time).strip() if start_time else None,
+                    "category_id": category_id,
+                }
+            )
+        return results
+
+    def list_statuses(self, *, after: str, before: str) -> dict[str, str]:
+        """Return ``{remote_id: status}`` for Skylight chores in the date window."""
+        return {
+            c["remote_id"]: c["status"]
+            for c in self.list_chores_detailed(after=after, before=before)
+            if c.get("status")
+        }
 
 
 def resolve_adapter(

@@ -1,8 +1,10 @@
 import datetime as dt
 import logging
 import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -186,6 +188,42 @@ def process_outbox_batch(
     )
 
 
+def _parse_iso_date(raw: Any) -> dt.date | None:
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        return dt.date.fromisoformat(raw[:10])
+    except ValueError:
+        return None
+
+
+def _parse_iso_time(raw: Any) -> dt.time | None:
+    if not raw or not isinstance(raw, str):
+        return None
+    val = raw.strip()
+    for candidate in (val, val[:5]):
+        try:
+            return dt.time.fromisoformat(candidate)
+        except ValueError:
+            continue
+    return None
+
+
+def _build_category_user_map(config_json: dict[str, Any] | None) -> dict[str, uuid.UUID]:
+    raw_map = (config_json or {}).get("user_category_map") or {}
+    if not isinstance(raw_map, dict):
+        return {}
+    inverted: dict[str, uuid.UUID] = {}
+    for user_id_str, cat_id in raw_map.items():
+        if cat_id is None:
+            continue
+        try:
+            inverted[str(cat_id)] = uuid.UUID(str(user_id_str))
+        except ValueError:
+            continue
+    return inverted
+
+
 def pull_inbound_completions(
     db: Session,
     *,
@@ -193,11 +231,12 @@ def pull_inbound_completions(
     now: dt.datetime | None = None,
     window_days: int = 7,
 ) -> int:
-    """Pull remote 'complete' states back into local tasks without echo loops."""
+    """Pull remote completions and new open chores for mapped profiles without echo loops."""
     current = now if now is not None else dt.datetime.now(dt.UTC)
     resolver = adapter_resolver if adapter_resolver is not None else _default_resolver
-    after = (current.date() - dt.timedelta(days=window_days)).isoformat()
+    after = current.date().isoformat()
     before = (current.date() + dt.timedelta(days=window_days)).isoformat()
+    status_after = (current.date() - dt.timedelta(days=window_days)).isoformat()
 
     connections = list(
         db.execute(
@@ -222,14 +261,27 @@ def pull_inbound_completions(
             .scalars()
             .all()
         )
-        if not links:
-            continue
+        linked_remote_ids = {link.remote_id for link in links}
+        cat_to_user = _build_category_user_map(conn.config_json)
+
         adapter = resolver(conn)
+        list_detailed = getattr(adapter, "list_chores_detailed", None)
         list_statuses = getattr(adapter, "list_statuses", None)
-        if not callable(list_statuses):
-            continue
+
+        detailed_chores: list[dict[str, Any]] = []
+        remote_statuses: dict[str, str] = {}
         try:
-            remote_statuses: dict[str, str] = list_statuses(after=after, before=before)
+            if callable(list_detailed):
+                detailed_chores = list_detailed(after=status_after, before=before)
+                remote_statuses = {
+                    str(c["remote_id"]): str(c["status"])
+                    for c in detailed_chores
+                    if c.get("remote_id") and c.get("status")
+                }
+            elif callable(list_statuses) and links:
+                remote_statuses = list_statuses(after=status_after, before=before)
+            else:
+                continue
         except BoardAuthError as exc:
             logger.warning(
                 "Auth circuit breaker tripped during inbound pull for %s: %s",
@@ -260,6 +312,7 @@ def pull_inbound_completions(
                 notes=task.notes,
                 status=task.status,
                 due_date=task.due_date,
+                due_time=task.due_time,
                 list_id=task.list_id,
                 assignee_id=task.assignee_id,
                 visibility=task.visibility,
@@ -269,6 +322,67 @@ def pull_inbound_completions(
             link.last_hash = task.payload_hash
             link.last_synced = current
             updated_count += 1
+
+        # Import new unlinked open chores assigned to a mapped profile (today onward).
+        if detailed_chores and cat_to_user:
+            for chore in detailed_chores:
+                remote_id = str(chore.get("remote_id", "")).strip()
+                title = str(chore.get("title", "")).strip()
+                status = str(chore.get("status", "")).strip()
+                cat_id = chore.get("category_id")
+                due_date_str = chore.get("due_date")
+                if not remote_id or not title or remote_id in linked_remote_ids:
+                    continue
+                if status == "complete" or cat_id is None:
+                    continue
+                mapped_user_id = cat_to_user.get(str(cat_id))
+                if mapped_user_id is None:
+                    continue
+                if due_date_str and str(due_date_str)[:10] < after:
+                    continue
+
+                due_date = _parse_iso_date(due_date_str)
+                due_time = _parse_iso_time(chore.get("due_time"))
+                payload_hash = compute_task_payload_hash(
+                    title=title,
+                    notes="",
+                    status="open",
+                    due_date=due_date,
+                    due_time=due_time,
+                    list_id=None,
+                    assignee_id=mapped_user_id,
+                    visibility="household",
+                    urgency=0,
+                    importance=0,
+                )
+                new_task = Task(
+                    household_id=conn.household_id,
+                    owner_id=mapped_user_id,
+                    assignee_id=mapped_user_id,
+                    visibility="household",
+                    title=title,
+                    notes="",
+                    status="open",
+                    due_date=due_date,
+                    due_time=due_time,
+                    payload_hash=payload_hash,
+                    updated_at=current,
+                )
+                db.add(new_task)
+                db.flush()
+                db.add(
+                    ExternalLink(
+                        household_id=conn.household_id,
+                        connection_id=conn.id,
+                        provider=conn.provider,
+                        local_task_id=new_task.id,
+                        remote_id=remote_id,
+                        last_hash=payload_hash,
+                        last_synced=current,
+                    )
+                )
+                linked_remote_ids.add(remote_id)
+                updated_count += 1
 
     db.commit()
     return updated_count

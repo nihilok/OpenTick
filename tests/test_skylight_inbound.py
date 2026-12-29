@@ -1,0 +1,120 @@
+import datetime as dt
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import (
+    ExternalLink,
+    Household,
+    HouseholdMember,
+    IntegrationConnection,
+    SyncOutbox,
+    Task,
+    User,
+)
+from app.security import hash_password
+from app.worker import pull_inbound_completions
+
+
+class FakeDetailedAdapter:
+    def __init__(self, chores: list[dict[str, Any]]) -> None:
+        self._chores = chores
+
+    def upsert(self, payload: dict[str, Any], *, remote_id: str | None = None) -> str:
+        return remote_id or "unused"
+
+    def complete(self, remote_id: str) -> None:
+        pass
+
+    def delete(self, remote_id: str) -> None:
+        pass
+
+    def list_chores_detailed(self, *, after: str, before: str) -> list[dict[str, Any]]:
+        return self._chores
+
+
+def test_pull_inbound_imports_open_mapped_chores_without_echo(db_session: Session) -> None:
+    hh = Household(name="Home", timezone="Europe/London")
+    mike = User(
+        email="mike@example.com",
+        password_hash=hash_password("pw-123456"),
+        display_name="Mike",
+    )
+    db_session.add_all([hh, mike])
+    db_session.flush()
+    db_session.add(HouseholdMember(household_id=hh.id, user_id=mike.id, role="owner"))
+    conn = IntegrationConnection(
+        household_id=hh.id,
+        provider="skylight",
+        secret_ref="SKYLIGHT_SECRET",
+        config_json={
+            "frame_id": "5852800",
+            "user_category_map": {str(mike.id): "25094031"},
+        },
+        enabled=True,
+        auth_state="ok",
+    )
+    db_session.add(conn)
+    db_session.commit()
+
+    fake = FakeDetailedAdapter(
+        [
+            {
+                "remote_id": "chore-1",
+                "title": "Water plants",
+                "status": "incomplete",
+                "due_date": "2026-12-29",
+                "due_time": "18:30",
+                "category_id": "25094031",
+            },
+            {
+                "remote_id": "chore-2",
+                "title": "Already done",
+                "status": "complete",
+                "due_date": "2026-12-29",
+                "due_time": None,
+                "category_id": "25094031",
+            },
+            {
+                "remote_id": "chore-3",
+                "title": "Unmapped profile",
+                "status": "incomplete",
+                "due_date": "2026-12-29",
+                "due_time": None,
+                "category_id": "999999",
+            },
+        ]
+    )
+
+    now_utc = dt.datetime(2026, 12, 29, 10, 0, tzinfo=dt.UTC)
+    count = pull_inbound_completions(
+        db_session,
+        adapter_resolver=lambda _conn: fake,
+        now=now_utc,
+    )
+    assert count == 1
+
+    tasks = list(db_session.execute(select(Task)).scalars().all())
+    assert len(tasks) == 1
+    assert tasks[0].title == "Water plants"
+    assert tasks[0].owner_id == mike.id
+    assert tasks[0].assignee_id == mike.id
+    assert tasks[0].visibility == "household"
+    assert tasks[0].due_date == dt.date(2026, 12, 29)
+    assert tasks[0].due_time == dt.time(18, 30)
+
+    links = list(db_session.execute(select(ExternalLink)).scalars().all())
+    assert len(links) == 1
+    assert links[0].remote_id == "chore-1"
+    # Zero echo loops.
+    assert db_session.execute(select(SyncOutbox)).scalars().all() == []
+
+    # Idempotent on subsequent pull.
+    count2 = pull_inbound_completions(
+        db_session,
+        adapter_resolver=lambda _conn: fake,
+        now=now_utc,
+    )
+    assert count2 == 0
+    assert len(db_session.execute(select(Task)).scalars().all()) == 1
