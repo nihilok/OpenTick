@@ -55,7 +55,7 @@ export function AuthView({ onSignedIn }: AuthViewProps) {
               className={s.input}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="mike@jarv.dev"
+              placeholder="you@example.com"
               autoComplete="email"
               required
             />
