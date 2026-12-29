@@ -60,6 +60,12 @@ class ListCreate(BaseModel):
     visibility: Visibility = "household"
 
 
+class ListUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    colour: str | None = None
+    visibility: Visibility | None = None
+
+
 class ListResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

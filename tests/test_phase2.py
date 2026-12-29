@@ -285,3 +285,77 @@ def test_private_task_never_enqueues_to_sync_outbox(
 
     rows = db_session.execute(select(SyncOutbox).where(SyncOutbox.entity_id == task_id)).all()
     assert rows == []
+
+
+def test_lists_update_delete_and_inbox_default_order(
+    client: TestClient, db_session: Session
+) -> None:
+    _seed_couple(db_session)
+    _seed_other_household(db_session)
+
+    alice = _login(client, "alice@example.com")
+    bob = _login(client, "bob@example.com")
+    other = _login(client, "other@example.com")
+
+    work = client.post("/lists", json={"name": "Work", "colour": "#2f7d99"}, headers=alice).json()
+    alpha = client.post("/lists", json={"name": "Alpha"}, headers=alice).json()
+    inbox = client.post("/lists", json={"name": "Inbox"}, headers=alice).json()
+    secret = client.post(
+        "/lists",
+        json={"name": "Secret", "visibility": "private"},
+        headers=alice,
+    ).json()
+
+    # Inbox is always sorted first, followed alphabetically
+    names = [item["name"] for item in client.get("/lists", headers=alice).json()]
+    assert names == ["Inbox", "Alpha", "Secret", "Work"]
+
+    # Update name/colour/visibility works
+    updated = client.patch(
+        f"/lists/{work['id']}",
+        json={"name": "Job", "colour": "#d45a3d"},
+        headers=alice,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "Job"
+    assert updated.json()["colour"] == "#d45a3d"
+
+    # Duplicate name returns 409
+    assert (
+        client.patch(
+            f"/lists/{work['id']}", json={"name": alpha["name"]}, headers=alice
+        ).status_code
+        == 409
+    )
+
+    # Privacy and household isolation return 404
+    assert (
+        client.patch(f"/lists/{secret['id']}", json={"name": "Peek"}, headers=bob).status_code
+        == 404
+    )
+    assert client.delete(f"/lists/{secret['id']}", headers=bob).status_code == 404
+    assert (
+        client.patch(f"/lists/{work['id']}", json={"name": "Cross"}, headers=other).status_code
+        == 404
+    )
+    assert client.delete(f"/lists/{work['id']}", headers=other).status_code == 404
+
+    # Inbox cannot be renamed or deleted, but colour can change
+    assert (
+        client.patch(f"/lists/{inbox['id']}", json={"name": "General"}, headers=alice).status_code
+        == 400
+    )
+    inbox_colour = client.patch(f"/lists/{inbox['id']}", json={"colour": "#3b8b5b"}, headers=alice)
+    assert inbox_colour.status_code == 200
+    assert inbox_colour.json()["colour"] == "#3b8b5b"
+    assert client.delete(f"/lists/{inbox['id']}", headers=alice).status_code == 400
+
+    # Deleting a list succeeds and moves its tasks back to Inbox
+    task = client.post(
+        "/tasks",
+        json={"title": "Report", "list_id": work["id"]},
+        headers=alice,
+    ).json()
+    assert client.delete(f"/lists/{work['id']}", headers=alice).status_code == 204
+    fetched = client.get(f"/tasks/{task['id']}", headers=alice).json()
+    assert fetched["list_id"] == inbox["id"]

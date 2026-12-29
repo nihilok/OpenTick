@@ -7,12 +7,14 @@ import {
   Hash,
   Lock,
   Plus,
+  SlidersHorizontal,
   Trash2,
   Users,
 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type TaskStatus, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
+import { ListManagerModal } from "../components/ListManagerModal";
 import { TaskEditorModal } from "../components/TaskEditorModal";
 import * as ui from "../components/ui.css";
 import { playTaskCompleteSound } from "../theme/sound";
@@ -55,6 +57,7 @@ export function TasksView() {
   const [editingTask, setEditingTask] = useState<components["schemas"]["TaskResponse"] | null>(
     null,
   );
+  const [listManagerOpen, setListManagerOpen] = useState(false);
 
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [dueTimeOverride, setDueTimeOverride] = useState<string | null>(null);
@@ -138,18 +141,21 @@ export function TasksView() {
   const lists = listsQuery.data ?? [];
   const tags = tagsQuery.data ?? [];
   const tasks = tasksQuery.data ?? [];
+  const inboxList = lists.find((l) => l.name.trim().toLowerCase() === "inbox") ?? null;
   const listNameById = new Map(lists.map((l) => [l.id, l.name]));
+  const listById = new Map(lists.map((l) => [l.id, l]));
   const memberNameById = new Map(members.map((m) => [m.user_id, m.display_name]));
 
-  const effectiveListId = listOverride === undefined ? selectedListId : listOverride;
+  const defaultListId = selectedListId ?? inboxList?.id ?? null;
+  const effectiveListId = listOverride === undefined ? defaultListId : listOverride;
   const effectiveDueTime = dueTimeOverride ?? parsed.dueTime;
   const effectiveDueDate =
     dueDateOverride ?? parsed.dueDate ?? (effectiveDueTime ? addDaysIso(0) : null);
   const effectivePriorityIdx = priorityOverride ?? parsed.priorityIdx ?? 1;
   const effectivePriority = PRIORITY_OPTIONS[effectivePriorityIdx] ?? PRIORITY_OPTIONS[3];
   const destinationLabel = effectiveListId
-    ? (listNameById.get(effectiveListId) ?? "List")
-    : "Household";
+    ? (listNameById.get(effectiveListId) ?? "Inbox")
+    : "Inbox";
 
   const matchingTags = useMemo(() => {
     if (parsed.activeTagQuery === null) return [];
@@ -521,7 +527,7 @@ export function TasksView() {
                 onChange={(e) => setListOverride(e.target.value || null)}
                 aria-label="Destination list"
               >
-                <option value="">Household (no list)</option>
+                {!inboxList && <option value="">Inbox</option>}
                 {lists.map((lst) => (
                   <option key={lst.id} value={lst.id}>
                     {lst.name}
@@ -589,10 +595,33 @@ export function TasksView() {
               className={ui.pill}
               data-active={selectedListId === lst.id}
               onClick={() => setSelectedListId(lst.id)}
+              style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
             >
+              {lst.colour && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: "7px",
+                    height: "7px",
+                    borderRadius: "999px",
+                    backgroundColor: lst.colour,
+                    flexShrink: 0,
+                  }}
+                />
+              )}
               {lst.name}
             </button>
           ))}
+          <button
+            type="button"
+            className={ui.pill}
+            onClick={() => setListManagerOpen(true)}
+            aria-label="Manage lists"
+            style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
+          >
+            <SlidersHorizontal size={12} />
+            Lists
+          </button>
         </div>
 
         <div className={ui.pillRow}>
@@ -661,9 +690,22 @@ export function TasksView() {
                         <Lock size={10} /> Private
                       </span>
                     )}
-                    {task.list_id && listNameById.get(task.list_id) && (
+                    {task.list_id && listById.get(task.list_id) && (
                       <span className={ui.badgeMuted}>
-                        {listNameById.get(task.list_id)}
+                        {listById.get(task.list_id)?.colour && (
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: "6px",
+                              height: "6px",
+                              borderRadius: "999px",
+                              backgroundColor: listById.get(task.list_id)?.colour ?? undefined,
+                              display: "inline-block",
+                              marginRight: "4px",
+                            }}
+                          />
+                        )}
+                        {listById.get(task.list_id)?.name}
                       </span>
                     )}
                     {task.assignee_id && memberNameById.get(task.assignee_id) && (
@@ -695,6 +737,16 @@ export function TasksView() {
 
       {editingTask && (
         <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />
+      )}
+
+      {listManagerOpen && (
+        <ListManagerModal
+          onClose={() => setListManagerOpen(false)}
+          onListDeleted={(deletedId) => {
+            if (selectedListId === deletedId) setSelectedListId(null);
+            if (listOverride === deletedId) setListOverride(undefined);
+          }}
+        />
       )}
     </div>
   );

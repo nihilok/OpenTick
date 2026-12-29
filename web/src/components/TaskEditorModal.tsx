@@ -113,6 +113,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
 
   const lists = listsQuery.data ?? [];
   const members = membersQuery.data ?? [];
+  const hasInboxList = lists.some((l) => l.name.trim().toLowerCase() === "inbox");
 
   return (
     <div
@@ -214,7 +215,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
               value={listId}
               onChange={(e) => setListId(e.target.value)}
             >
-              <option value="">Household (no list)</option>
+              {(!hasInboxList || listId === "") && <option value="">Inbox</option>}
               {lists.map((lst) => (
                 <option key={lst.id} value={lst.id}>
                   {lst.name}
