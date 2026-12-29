@@ -184,3 +184,42 @@ def test_dispatch_prunes_expired_410_subscription(db_session: Session) -> None:
     sent_count = dispatch_due_notifications(db_session, sender=failing_sender, now=now_utc)
     assert sent_count == 0
     assert db_session.execute(select(PushSubscription)).scalars().all() == []
+
+
+def test_push_action_tokens_done_and_snooze(client: TestClient, db_session: Session) -> None:
+    from app.push import sign_push_action_token
+
+    hh, owner, _spouse = _seed_household_pair(db_session)
+    task = Task(
+        household_id=hh.id,
+        owner_id=owner.id,
+        visibility="private",
+        title="Stretch",
+        status="open",
+        due_date=dt.date(2026, 12, 29),
+        due_time=dt.time(11, 0),
+        notified_at=dt.datetime(2026, 12, 29, 11, 0, tzinfo=dt.UTC),
+    )
+    db_session.add(task)
+    db_session.commit()
+
+    # Invalid token rejected.
+    bad_resp = client.post("/push/action", json={"token": "not-valid"})
+    assert bad_resp.status_code == 401
+
+    # Snooze resets notified_at and advances due_time.
+    snooze_tok = sign_push_action_token("snooze", task.id)
+    snooze_resp = client.post("/push/action", json={"token": snooze_tok, "snooze_minutes": 15})
+    assert snooze_resp.status_code == 200
+    assert snooze_resp.json()["action"] == "snooze"
+    db_session.refresh(task)
+    assert task.notified_at is None
+    assert task.status == "open"
+
+    # Done marks task complete.
+    done_tok = sign_push_action_token("done", task.id)
+    done_resp = client.post("/push/action", json={"token": done_tok})
+    assert done_resp.status_code == 200
+    assert done_resp.json()["action"] == "done"
+    db_session.refresh(task)
+    assert task.status == "done"

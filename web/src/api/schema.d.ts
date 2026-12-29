@@ -406,6 +406,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/push/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Execute Push Action */
+        post: operations["execute_push_action_push_action_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -818,6 +835,34 @@ export interface components {
             Q3?: components["schemas"]["TaskResponse"][];
             /** Q4 */
             Q4?: components["schemas"]["TaskResponse"][];
+        };
+        /** PushActionRequest */
+        PushActionRequest: {
+            /** Token */
+            token: string;
+            /**
+             * Snooze Minutes
+             * @default 15
+             */
+            snooze_minutes: number;
+        };
+        /** PushActionResponse */
+        PushActionResponse: {
+            /**
+             * Status
+             * @default ok
+             * @constant
+             */
+            status: "ok";
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "done" | "snooze";
+            /** Due Date */
+            due_date?: string | null;
+            /** Due Time */
+            due_time?: string | null;
         };
         /** PushConfigResponse */
         PushConfigResponse: {
@@ -2061,6 +2106,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    execute_push_action_push_action_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushActionResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

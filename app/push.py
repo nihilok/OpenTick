@@ -1,6 +1,11 @@
+import base64
 import datetime as dt
+import hashlib
+import hmac
 import json
 import logging
+import time
+import uuid
 from collections.abc import Callable
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -14,6 +19,46 @@ from app.models import Household, PushSubscription, Task
 logger = logging.getLogger("opentick.push")
 
 PushSender = Callable[[dict[str, Any], str], None]
+
+ACTION_TTL_SECONDS = 48 * 3600
+
+
+def _action_secret() -> bytes:
+    settings = get_settings()
+    key = settings.vapid_private_key or "opentick-dev-push-action-secret"
+    return hashlib.sha256(f"push-action:{key}".encode()).digest()
+
+
+def sign_push_action_token(
+    action: str,
+    task_id: uuid.UUID,
+    *,
+    ttl_seconds: int = ACTION_TTL_SECONDS,
+) -> str:
+    exp = int(time.time()) + ttl_seconds
+    body = f"{action}:{task_id}:{exp}".encode()
+    sig = hmac.new(_action_secret(), body, hashlib.sha256).hexdigest()
+    raw = f"{action}:{task_id}:{exp}:{sig}".encode()
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def verify_push_action_token(token: str) -> tuple[str, uuid.UUID] | None:
+    try:
+        padded = token + "=" * ((4 - len(token) % 4) % 4)
+        decoded = base64.urlsafe_b64decode(padded.encode("ascii")).decode("ascii")
+        action, task_id_str, exp_str, sig = decoded.split(":", 3)
+        if action not in ("done", "snooze"):
+            return None
+        exp = int(exp_str)
+        if exp < int(time.time()):
+            return None
+        body = f"{action}:{task_id_str}:{exp_str}".encode()
+        expected = hmac.new(_action_secret(), body, hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(sig, expected):
+            return None
+        return action, uuid.UUID(task_id_str)
+    except Exception:
+        return None
 
 
 def _default_sender(subscription_info: dict[str, Any], payload: str) -> None:
@@ -112,6 +157,8 @@ def dispatch_due_notifications(
                 "body": f"Due at {task.due_time.strftime('%H:%M')}",
                 "task_id": str(task.id),
                 "url": "/",
+                "done_token": sign_push_action_token("done", task.id),
+                "snooze_token": sign_push_action_token("snooze", task.id),
             }
         )
 

@@ -1943,6 +1943,47 @@
           }
         }
       }
+    },
+    "/push/action": {
+      "post": {
+        "tags": [
+          "push"
+        ],
+        "summary": "Execute Push Action",
+        "operationId": "execute_push_action_push_action_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushActionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2850,6 +2891,74 @@
         },
         "type": "object",
         "title": "MatrixResponse"
+      },
+      "PushActionRequest": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Token"
+          },
+          "snooze_minutes": {
+            "type": "integer",
+            "maximum": 240.0,
+            "minimum": 1.0,
+            "title": "Snooze Minutes",
+            "default": 15
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "PushActionRequest"
+      },
+      "PushActionResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "done",
+              "snooze"
+            ],
+            "title": "Action"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "due_time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "PushActionResponse"
       },
       "PushConfigResponse": {
         "properties": {
