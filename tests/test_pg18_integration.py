@@ -28,9 +28,7 @@ from app.security import hash_password
 from app.worker import claim_outbox_batch, process_outbox_batch
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
-MIGRATION_SQL = (Path(__file__).resolve().parent.parent / "migrations" / "001_init.sql").read_text(
-    encoding="utf-8"
-)
+MIGRATION_FILES = sorted((Path(__file__).resolve().parent.parent / "migrations").glob("*.sql"))
 
 pytestmark = [
     pytest.mark.integration,
@@ -58,7 +56,8 @@ def pg_engine() -> Generator[Engine]:
     engine = create_engine(TEST_DATABASE_URL, pool_pre_ping=True)
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
-        conn.execute(text(MIGRATION_SQL))
+        for migration_file in MIGRATION_FILES:
+            conn.execute(text(migration_file.read_text(encoding="utf-8")))
     yield engine
     with engine.begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"))
