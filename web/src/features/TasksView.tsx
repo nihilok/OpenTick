@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type TaskStatus, type Visibility } from "../api/client";
+import type { components } from "../api/schema";
+import { TaskEditorModal } from "../components/TaskEditorModal";
 import * as ui from "../components/ui.css";
 import { playTaskCompleteSound } from "../theme/sound";
 import { formatShortDate, formatShortTime, parseQuickAdd } from "./quickAddParser";
@@ -50,6 +52,9 @@ export function TasksView() {
   const [focused, setFocused] = useState(false);
   const [completingIds, setCompletingIds] = useState<Set<string>>(() => new Set());
   const [justDoneIds, setJustDoneIds] = useState<Set<string>>(() => new Set());
+  const [editingTask, setEditingTask] = useState<components["schemas"]["TaskResponse"] | null>(
+    null,
+  );
 
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [dueTimeOverride, setDueTimeOverride] = useState<string | null>(null);
@@ -631,7 +636,19 @@ export function TasksView() {
                     </span>
                   )}
                 </button>
-                <div className={s.body}>
+                <div
+                  className={s.body}
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => setEditingTask(task)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setEditingTask(task);
+                    }
+                  }}
+                >
                   <span className={s.taskTitle} data-done={isDone}>
                     {task.title}
                   </span>
@@ -675,6 +692,10 @@ export function TasksView() {
           })
         )}
       </div>
+
+      {editingTask && (
+        <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />
+      )}
     </div>
   );
 }

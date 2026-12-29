@@ -21,6 +21,13 @@ export const quadrant = style({
   flexDirection: "column",
   minHeight: "260px",
   overflow: "hidden",
+  transition: "border-color 0.14s ease, box-shadow 0.14s ease",
+  selectors: {
+    '&[data-drop-target="true"]': {
+      borderColor: vars.color.accent,
+      boxShadow: `0 0 0 2px ${vars.color.accentSoft}`,
+    },
+  },
 });
 
 export const qHeader = style({
