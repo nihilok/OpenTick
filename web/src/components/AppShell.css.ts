@@ -10,8 +10,8 @@ export const shell = style({
   "@media": {
     "(max-width: 760px)": {
       gridTemplateColumns: "1fr",
-      paddingTop: "52px",
-      paddingBottom: "68px",
+      paddingTop: "calc(52px + env(safe-area-inset-top, 0px))",
+      paddingBottom: "calc(68px + env(safe-area-inset-bottom, 0px))",
     },
   },
 });
@@ -137,8 +137,8 @@ export const mobileHeader = style({
       top: 0,
       left: 0,
       right: 0,
-      height: "52px",
-      padding: `0 ${vars.space.md}`,
+      height: "calc(52px + env(safe-area-inset-top, 0px))",
+      padding: `env(safe-area-inset-top, 0px) ${vars.space.md} 0`,
       backgroundColor: vars.color.surface,
       borderBottom: `1px solid ${vars.color.border}`,
       zIndex: 25,
@@ -187,7 +187,8 @@ export const mobileBar = style({
       bottom: 0,
       left: 0,
       right: 0,
-      height: "60px",
+      height: "calc(60px + env(safe-area-inset-bottom, 0px))",
+      paddingBottom: "env(safe-area-inset-bottom, 0px)",
       backgroundColor: vars.color.surface,
       borderTop: `1px solid ${vars.color.border}`,
       zIndex: 25,

@@ -27,8 +27,9 @@ export function AuthView({ onSignedIn }: AuthViewProps) {
       }
       setStoredToken(data.access_token);
       onSignedIn();
-    } catch {
-      setError(`Could not reach ${API_BASE_URL}.`);
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
+      setError(`Could not reach ${API_BASE_URL}.${detail}`);
     } finally {
       setLoading(false);
     }

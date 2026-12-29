@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, getStoredToken, setStoredToken } from "./api/client";
+import { API_BASE_URL, api, getStoredToken, setStoredToken } from "./api/client";
 import { AppShell, type NavTab } from "./components/AppShell";
 import { AuthView } from "./features/AuthView";
 import { CalendarView } from "./features/CalendarView";
@@ -8,6 +8,12 @@ import { HabitsView } from "./features/HabitsView";
 import { MatrixView } from "./features/MatrixView";
 import { SettingsView } from "./features/SettingsView";
 import { TasksView } from "./features/TasksView";
+import {
+  clearNativeReminderAuth,
+  configureNativeReminderAuth,
+  isNativeAndroid,
+  syncNativeReminders,
+} from "./native/reminders";
 import { darkTheme, lightTheme } from "./theme/tokens.css";
 
 const THEME_STORAGE_KEY = "opentick.theme";
@@ -43,9 +49,33 @@ export function App() {
     },
   });
 
+  useEffect(() => {
+    if (!hasToken || !isNativeAndroid()) return;
+    const token = getStoredToken();
+    if (token) {
+      void configureNativeReminderAuth(API_BASE_URL, token);
+    }
+  }, [hasToken]);
+
+  const nativeTasksQuery = useQuery({
+    queryKey: ["tasks", "native-alarm-sync"],
+    enabled: hasToken && isNativeAndroid(),
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await api.GET("/tasks", {
+        params: { query: { status: "open" } },
+      });
+      if (error || !data) throw error ?? new Error("Failed to sync native alarms");
+      await syncNativeReminders(data);
+      return data;
+    },
+  });
+  void nativeTasksQuery;
+
   function handleSignedIn() {
     setHasToken(true);
     void qc.invalidateQueries({ queryKey: ["me"] });
+    void qc.invalidateQueries({ queryKey: ["tasks"] });
   }
 
   async function handleLogout() {
@@ -54,6 +84,7 @@ export function App() {
     } catch {
       // ignore network error on logout
     }
+    await clearNativeReminderAuth();
     setStoredToken(null);
     setHasToken(false);
     qc.clear();

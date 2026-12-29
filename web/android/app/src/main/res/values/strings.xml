@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">OpenTick</string>
+    <string name="title_activity_main">OpenTick</string>
+    <string name="package_name">dev.jarv.opentick</string>
+    <string name="custom_url_scheme">dev.jarv.opentick</string>
+</resources>

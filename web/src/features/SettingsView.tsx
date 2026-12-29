@@ -9,6 +9,12 @@ import {
   type Visibility,
 } from "../api/client";
 import * as ui from "../components/ui.css";
+import {
+  isNativeAndroid,
+  type NativePermissionStatus,
+  ReminderOverlay,
+  requestNativeNotificationPermission,
+} from "../native/reminders";
 import * as s from "./SettingsView.css";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -36,6 +42,27 @@ export function SettingsView({ role }: SettingsViewProps) {
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMessage, setPushMessage] = useState<string | null>(null);
+  const [nativePerms, setNativePerms] = useState<NativePermissionStatus | null>(null);
+
+  const isAndroidApp = isNativeAndroid();
+
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    const refresh = () => {
+      void ReminderOverlay.getPermissionStatus()
+        .then(setNativePerms)
+        .catch(() => {
+          // ignore
+        });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [isAndroidApp]);
 
   const pushSupported =
     typeof window !== "undefined" &&
@@ -203,48 +230,128 @@ export function SettingsView({ role }: SettingsViewProps) {
         </div>
       </header>
 
-      <section className={ui.card}>
-        <h2 className={s.sectionTitle}>Notifications (Web Push)</h2>
-        <p className={s.sectionSub}>
-          Get notified on this device when a task with a due time is reached.
-        </p>
+      {isAndroidApp ? (
+        <section className={ui.card}>
+          <h2 className={s.sectionTitle}>Android Bottom-Sheet Reminders</h2>
+          <p className={s.sectionSub}>
+            Exact offline alarms with TickTick-style pop-ups over other apps and the lock screen.
+          </p>
 
-        {!pushSupported ? (
-          <div className={ui.emptyState}>
-            Push notifications are not supported in this browser.
-          </div>
-        ) : !pushConfigQuery.data?.enabled ? (
-          <div className={ui.emptyState}>
-            Server VAPID keys are not configured yet.
-          </div>
-        ) : (
           <div className={s.actions}>
-            {pushSubscribed ? (
+            <span className={ui.badgeMuted}>
+              Notifications: {nativePerms?.notifications ? "on" : "off"}
+            </span>
+            <span className={ui.badgeMuted}>
+              Exact alarms: {nativePerms?.exactAlarm ? "on" : "off"}
+            </span>
+            <span className={ui.badgeMuted}>
+              Overlay pop-up: {nativePerms?.overlay ? "on" : "off"}
+            </span>
+            <span className={ui.badgeMuted}>
+              Lock-screen intent: {nativePerms?.fullScreenIntent ? "on" : "off"}
+            </span>
+          </div>
+
+          <div className={s.actions} style={{ marginTop: 12 }}>
+            {!nativePerms?.notifications && (
               <button
                 type="button"
                 className={ui.ghostBtn}
-                disabled={pushBusy}
-                onClick={() => void disablePush()}
+                onClick={() => {
+                  void requestNativeNotificationPermission().then(() =>
+                    ReminderOverlay.getPermissionStatus().then(setNativePerms),
+                  );
+                }}
               >
-                <BellOff size={14} />
-                Disable notifications
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={ui.primaryBtn}
-                disabled={pushBusy}
-                onClick={() => void enablePush()}
-              >
-                <Bell size={14} />
-                Enable notifications
+                Allow notifications
               </button>
             )}
+            {!nativePerms?.exactAlarm && (
+              <button
+                type="button"
+                className={ui.ghostBtn}
+                onClick={() => void ReminderOverlay.requestExactAlarmPermission()}
+              >
+                Allow exact alarms
+              </button>
+            )}
+            {!nativePerms?.overlay && (
+              <button
+                type="button"
+                className={ui.ghostBtn}
+                onClick={() => void ReminderOverlay.requestOverlayPermission()}
+              >
+                Allow overlay pop-up
+              </button>
+            )}
+            {!nativePerms?.fullScreenIntent && (
+              <button
+                type="button"
+                className={ui.ghostBtn}
+                onClick={() => void ReminderOverlay.requestFullScreenIntentPermission()}
+              >
+                Allow lock-screen pop-up
+              </button>
+            )}
+            <button
+              type="button"
+              className={ui.primaryBtn}
+              onClick={() =>
+                void ReminderOverlay.showPreview({
+                  title: "Empty the dishwasher",
+                  notes: "TickTick-style floating bottom-sheet reminder preview.",
+                  quadrant: "Q1",
+                })
+              }
+            >
+              Test bottom sheet
+            </button>
           </div>
-        )}
+        </section>
+      ) : (
+        <section className={ui.card}>
+          <h2 className={s.sectionTitle}>Notifications (Web Push)</h2>
+          <p className={s.sectionSub}>
+            Get notified on this device when a task with a due time is reached.
+          </p>
 
-        {pushMessage && <div className={s.summaryBox}>{pushMessage}</div>}
-      </section>
+          {!pushSupported ? (
+            <div className={ui.emptyState}>
+              Push notifications are not supported in this browser.
+            </div>
+          ) : !pushConfigQuery.data?.enabled ? (
+            <div className={ui.emptyState}>
+              Server VAPID keys are not configured yet.
+            </div>
+          ) : (
+            <div className={s.actions}>
+              {pushSubscribed ? (
+                <button
+                  type="button"
+                  className={ui.ghostBtn}
+                  disabled={pushBusy}
+                  onClick={() => void disablePush()}
+                >
+                  <BellOff size={14} />
+                  Disable notifications
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={ui.primaryBtn}
+                  disabled={pushBusy}
+                  onClick={() => void enablePush()}
+                >
+                  <Bell size={14} />
+                  Enable notifications
+                </button>
+              )}
+            </div>
+          )}
+
+          {pushMessage && <div className={s.summaryBox}>{pushMessage}</div>}
+        </section>
+      )}
 
       <section className={ui.card}>
         <h2 className={s.sectionTitle}>Integrations</h2>
