@@ -144,3 +144,57 @@ def test_skylight_upsert_returns_detached_id_on_update() -> None:
         assert returned == "128542785"
     finally:
         os.environ.pop("SKYLIGHT_SECRET", None)
+
+
+def test_worker_skips_stale_upsert_for_deleted_task(db_session: Session) -> None:
+    import uuid
+
+    from app.worker import process_outbox_batch
+
+    hh = Household(name="Home")
+    db_session.add(hh)
+    db_session.flush()
+    conn = IntegrationConnection(
+        household_id=hh.id,
+        provider="skylight",
+        secret_ref="SKYLIGHT_TEST",
+        enabled=True,
+        auth_state="ok",
+    )
+    db_session.add(conn)
+    db_session.flush()
+
+    deleted_task_id = uuid.uuid7()
+    db_session.add(
+        SyncOutbox(
+            household_id=hh.id,
+            connection_id=conn.id,
+            entity_id=deleted_task_id,
+            op="upsert",
+            payload_hash="deadbeef",
+            payload_json={"id": str(deleted_task_id), "title": "Ghost task"},
+        )
+    )
+    db_session.commit()
+
+    called = False
+
+    class NeverUpsertAdapter:
+        def upsert(self, payload: dict[str, Any], *, remote_id: str | None = None) -> str:
+            nonlocal called
+            called = True
+            return "should-not-create"
+
+        def complete(self, remote_id: str) -> None:
+            return None
+
+        def delete(self, remote_id: str) -> None:
+            return None
+
+    res = process_outbox_batch(
+        db_session,
+        adapter_resolver=lambda _c: NeverUpsertAdapter(),
+    )
+    assert called is False
+    assert res.skipped == 1
+    assert db_session.execute(select(SyncOutbox)).scalars().all() == []

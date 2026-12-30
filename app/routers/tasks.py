@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import RequestContext, get_ctx
-from app.models import HouseholdMember, Tag, Task, TaskList, TaskTag
+from app.models import HouseholdMember, SyncOutbox, Tag, Task, TaskList, TaskTag
 from app.recurrence import next_repeat_date
 from app.schemas import (
     EisenhowerQuadrant,
@@ -294,6 +294,14 @@ def delete_task(
     db: Annotated[Session, Depends(get_db)],
 ) -> Response:
     task = _get_visible_task_or_404(db, ctx, task_id)
+    # Drop stale pending upsert/complete outbox rows so a deleted task is never pushed.
+    db.execute(
+        delete(SyncOutbox).where(
+            SyncOutbox.household_id == ctx.household_id,
+            SyncOutbox.entity_id == task.id,
+            SyncOutbox.op.in_(("upsert", "complete")),
+        )
+    )
     if task.visibility == "household":
         enqueue_outbox_for_connections(
             db,

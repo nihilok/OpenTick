@@ -215,9 +215,9 @@ def test_task_outbox_enqueues_on_create_hash_diff_complete_and_delete(
     )
     assert _ops() == ["upsert", "upsert", "complete"]
 
-    # Delete -> delete
+    # Delete -> prunes stale upsert/complete rows and leaves only delete
     assert client.delete(f"/tasks/{task_id}", headers=alice).status_code == 204
-    assert _ops() == ["upsert", "upsert", "complete", "delete"]
+    assert _ops() == ["delete"]
 
 
 def test_matrix_buckets_and_privacy(client: TestClient, db_session: Session) -> None:

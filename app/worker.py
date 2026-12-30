@@ -128,28 +128,46 @@ def process_outbox_batch(
 
         try:
             adapter = resolver(conn)
+            if item.op in ("upsert", "complete"):
+                task_exists = (
+                    db.execute(
+                        select(Task.id).where(
+                            Task.household_id == item.household_id,
+                            Task.id == item.entity_id,
+                        )
+                    ).scalar_one_or_none()
+                    is not None
+                )
+                if not task_exists:
+                    # Task was deleted locally before this outbox item was processed.
+                    # Drop it instead of pushing a ghost copy to the remote board.
+                    db.delete(item)
+                    skipped += 1
+                    continue
+
             if item.op == "upsert":
                 remote_id = adapter.upsert(
                     item.payload_json,
                     remote_id=existing_link.remote_id if existing_link is not None else None,
                 )
-                if existing_link is not None:
-                    existing_link.remote_id = remote_id
-                    existing_link.last_hash = item.payload_hash
-                    existing_link.last_synced = current
-                else:
-                    db.add(
-                        ExternalLink(
-                            household_id=item.household_id,
-                            connection_id=conn.id,
-                            provider=conn.provider,
-                            local_task_id=item.entity_id,
-                            remote_id=remote_id,
-                            last_hash=item.payload_hash,
-                            last_synced=current,
+                with db.begin_nested():
+                    if existing_link is not None:
+                        existing_link.remote_id = remote_id
+                        existing_link.last_hash = item.payload_hash
+                        existing_link.last_synced = current
+                    else:
+                        db.add(
+                            ExternalLink(
+                                household_id=item.household_id,
+                                connection_id=conn.id,
+                                provider=conn.provider,
+                                local_task_id=item.entity_id,
+                                remote_id=remote_id,
+                                last_hash=item.payload_hash,
+                                last_synced=current,
+                            )
                         )
-                    )
-                    db.flush()
+                        db.flush()
             elif item.op == "complete":
                 if existing_link is not None:
                     adapter.complete(existing_link.remote_id)
