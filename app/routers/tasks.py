@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.deps import RequestContext, get_ctx
 from app.models import HouseholdMember, Tag, Task, TaskList, TaskTag
+from app.recurrence import next_repeat_date
 from app.schemas import (
     EisenhowerQuadrant,
     TaskCreate,
+    TaskRepeatRule,
     TaskResponse,
     TaskStatus,
     TaskUpdate,
@@ -57,6 +59,9 @@ def serialize_tasks(db: Session, tasks: list[Task]) -> list[TaskResponse]:
             status=cast(TaskStatus, t.status),
             due_date=t.due_date,
             due_time=t.due_time,
+            repeat_rule=(
+                TaskRepeatRule.model_validate(t.repeat_rule) if t.repeat_rule is not None else None
+            ),
             payload_hash=t.payload_hash,
             eisenhower_quadrant=cast(EisenhowerQuadrant, t.eisenhower_quadrant),
             priority_score=t.priority_score,
@@ -204,6 +209,7 @@ def create_task(
         status=payload.status,
         due_date=payload.due_date,
         due_time=payload.due_time,
+        repeat_rule=(payload.repeat_rule.model_dump() if payload.repeat_rule is not None else None),
         payload_hash=payload_hash,
     )
     db.add(task)
@@ -247,6 +253,21 @@ def update_task(
 
     if "title" in updates and isinstance(updates["title"], str):
         updates["title"] = updates["title"].strip()
+
+    has_repeat_update = "repeat_rule" in updates
+    repeat_rule_value = updates.pop("repeat_rule", None)
+    effective_repeat = repeat_rule_value if has_repeat_update else task.repeat_rule
+
+    # Repeating tasks advance to the next scheduled occurrence instead of closing.
+    if updates.get("status") == "done" and task.status != "done" and effective_repeat is not None:
+        base_due = updates.get("due_date", task.due_date)
+        updates["due_date"] = next_repeat_date(base_due, effective_repeat)
+        updates["status"] = "open"
+        updates["notified_at"] = None
+
+    if has_repeat_update:
+        task.repeat_rule = repeat_rule_value
+        db.flush()
 
     if updates:
         apply_task_update_with_outbox(db, task=task, updates=updates)

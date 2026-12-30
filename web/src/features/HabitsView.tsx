@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronUp, Flame, Lock, Minus, Plus, Trash2, Users, X } from "lucide-react";
+import { Bell, Check, ChevronDown, ChevronUp, Flame, Lock, Minus, Pencil, Plus, Trash2, Users, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
   api,
@@ -9,6 +9,7 @@ import {
   todayIsoDate,
   type Visibility,
 } from "../api/client";
+import { getHabitReminderTimes, HabitEditorModal } from "../components/HabitEditorModal";
 import * as ui from "../components/ui.css";
 import { playHabitCompleteSound } from "../theme/sound";
 import * as s from "./HabitsView.css";
@@ -31,14 +32,17 @@ function last7DaysIso(todayIso: string): { iso: string; label: string; dayNum: n
 function HabitCard({
   habit,
   stats,
+  onEdit,
 }: {
   habit: HabitResponse;
   stats: HabitStatsResponse | undefined;
+  onEdit: (habit: HabitResponse) => void;
 }) {
   const qc = useQueryClient();
   const today = todayIsoDate();
   const [expanded, setExpanded] = useState(false);
   const [justPulsed, setJustPulsed] = useState(false);
+  const reminderTimes = getHabitReminderTimes(habit);
 
   const todayEntry = stats?.heatmap.find((entry) => entry.date === today);
   const todayStatus = justPulsed ? "done" : (todayEntry?.status ?? null);
@@ -95,7 +99,19 @@ function HabitCard({
           {todayStatus === "missed" && <X size={13} strokeWidth={2.5} />}
         </button>
 
-        <div className={s.cardBody}>
+        <div
+          className={s.cardBody}
+          role="button"
+          tabIndex={0}
+          style={{ cursor: "pointer" }}
+          onClick={() => onEdit(habit)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onEdit(habit);
+            }
+          }}
+        >
           <div className={s.nameRow}>
             <h3 className={s.habitName} title={habit.name}>
               {habit.name}
@@ -110,6 +126,15 @@ function HabitCard({
               </span>
             )}
           </div>
+          {reminderTimes.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px", marginTop: "2px" }}>
+              {reminderTimes.map((time) => (
+                <span key={time} className={ui.badgeMuted}>
+                  <Bell size={10} /> {time}
+                </span>
+              ))}
+            </div>
+          )}
           {stats && (
             <div className={s.statsRow}>
               <span className={s.streakBadge} data-bump={justPulsed}>
@@ -173,6 +198,15 @@ function HabitCard({
           )}
           <button
             type="button"
+            className={s.textBtn}
+            onClick={() => onEdit(habit)}
+            aria-label={`Edit ${habit.name}`}
+          >
+            <Pencil size={12} />
+            Edit
+          </button>
+          <button
+            type="button"
             className={s.delBtn}
             onClick={() => deleteHabit.mutate()}
             aria-label={`Delete ${habit.name}`}
@@ -190,6 +224,7 @@ export function HabitsView() {
   const today = todayIsoDate();
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("private");
+  const [editingHabit, setEditingHabit] = useState<HabitResponse | null>(null);
 
   const habitsQuery = useQuery({
     queryKey: ["habits"],
@@ -312,9 +347,18 @@ export function HabitsView() {
       ) : (
         <div className={s.grid}>
           {habits.map((habit, idx) => (
-            <HabitCard key={habit.id} habit={habit} stats={statsQueries[idx]?.data} />
+            <HabitCard
+              key={habit.id}
+              habit={habit}
+              stats={statsQueries[idx]?.data}
+              onEdit={setEditingHabit}
+            />
           ))}
         </div>
+      )}
+
+      {editingHabit && (
+        <HabitEditorModal habit={editingHabit} onClose={() => setEditingHabit(null)} />
       )}
     </div>
   );

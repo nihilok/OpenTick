@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
-import type { TaskResponse } from "../api/client";
+import type { HabitResponse, TaskResponse } from "../api/client";
 
 export interface NativePermissionStatus {
   exactAlarm: boolean;
@@ -71,7 +71,23 @@ export async function clearNativeReminderAuth(): Promise<void> {
   }
 }
 
-export async function syncNativeReminders(tasks: TaskResponse[]): Promise<number> {
+function nextDailyTriggerMs(hhmm: string, nowMs: number): number | null {
+  const parts = hhmm.split(":").map(Number);
+  if (parts.length < 2) return null;
+  const [hh, mm] = parts;
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+  const now = new Date(nowMs);
+  const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+  if (candidate.getTime() <= nowMs + 5000) {
+    candidate.setDate(candidate.getDate() + 1);
+  }
+  return candidate.getTime();
+}
+
+export async function syncNativeReminders(
+  tasks: TaskResponse[],
+  habits: HabitResponse[] = [],
+): Promise<number> {
   if (!isNativeAndroid()) return 0;
   const now = Date.now();
   const alarms: NativeAlarmItem[] = [];
@@ -87,6 +103,25 @@ export async function syncNativeReminders(tasks: TaskResponse[]): Promise<number
       quadrant: task.eisenhower_quadrant,
       dueAtMs,
     });
+  }
+
+  for (const habit of habits) {
+    const cfg = habit.frequency_config;
+    if (!cfg || typeof cfg !== "object") continue;
+    const times = (cfg as Record<string, unknown>).reminder_times;
+    if (!Array.isArray(times)) continue;
+    for (const rawTime of times) {
+      if (typeof rawTime !== "string") continue;
+      const dueAtMs = nextDailyTriggerMs(rawTime, now);
+      if (!dueAtMs) continue;
+      alarms.push({
+        taskId: `habit:${habit.id}:${rawTime}`,
+        title: habit.name,
+        notes: "Habit reminder",
+        quadrant: "HABIT",
+        dueAtMs,
+      });
+    }
   }
 
   await ReminderOverlay.syncAlarms({ alarms });

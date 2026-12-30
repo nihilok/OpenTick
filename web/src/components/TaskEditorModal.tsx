@@ -3,6 +3,7 @@ import { Flag, Lock, Trash2, Users, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
+import { RepeatPicker, type RepeatRule } from "./RepeatPicker";
 import * as s from "./TaskEditorModal.css";
 import * as ui from "./ui.css";
 
@@ -31,6 +32,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
   const [notes, setNotes] = useState(task.notes);
   const [dueDate, setDueDate] = useState(task.due_date ?? "");
   const [dueTime, setDueTime] = useState(task.due_time ? task.due_time.slice(0, 5) : "");
+  const [repeatRule, setRepeatRule] = useState<RepeatRule | null>(task.repeat_rule ?? null);
   const [urgency, setUrgency] = useState<0 | 1>(task.urgency === 1 ? 1 : 0);
   const [importance, setImportance] = useState<0 | 1>(task.importance === 1 ? 1 : 0);
   const [listId, setListId] = useState(task.list_id ?? "");
@@ -77,6 +79,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
           notes,
           due_date: dueDate || null,
           due_time: dueTime ? `${dueTime}:00` : null,
+          repeat_rule: repeatRule,
           urgency,
           importance,
           list_id: listId || null,
@@ -205,6 +208,11 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
               onChange={(e) => setDueTime(e.target.value)}
             />
           </label>
+        </div>
+
+        <div className={s.field}>
+          <span className={s.label}>Repeat</span>
+          <RepeatPicker value={repeatRule} onChange={setRepeatRule} />
         </div>
 
         <div className={s.row2}>

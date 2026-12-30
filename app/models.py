@@ -178,6 +178,7 @@ class Task(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False, default="open", server_default="open")
     due_date: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
     due_time: Mapped[dt.time | None] = mapped_column(Time, nullable=True)
+    repeat_rule: Mapped[dict[str, Any] | None] = mapped_column(JSONVariant, nullable=True)
     notified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     payload_hash: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
     eisenhower_quadrant: Mapped[str] = mapped_column(

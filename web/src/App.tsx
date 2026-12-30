@@ -62,12 +62,13 @@ export function App() {
     enabled: hasToken && isNativeAndroid(),
     refetchInterval: 60_000,
     queryFn: async () => {
-      const { data, error } = await api.GET("/tasks", {
-        params: { query: { status: "open" } },
-      });
-      if (error || !data) throw error ?? new Error("Failed to sync native alarms");
-      await syncNativeReminders(data);
-      return data;
+      const [{ data: tasksData, error: tasksError }, { data: habitsData }] = await Promise.all([
+        api.GET("/tasks", { params: { query: { status: "open" } } }),
+        api.GET("/habits"),
+      ]);
+      if (tasksError || !tasksData) throw tasksError ?? new Error("Failed to sync native alarms");
+      await syncNativeReminders(tasksData, habitsData ?? []);
+      return tasksData;
     },
   });
   void nativeTasksQuery;

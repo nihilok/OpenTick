@@ -144,9 +144,21 @@ def test_habit_log_upsert_streaks_and_heatmap(client: TestClient, db_session: Se
     assert body["heatmap"][0]["date"] == "2026-12-20"
     assert body["heatmap"][-1]["date"] == "2026-12-25"
 
-    # Update & delete
-    patched = client.patch(f"/habits/{h_id}", json={"name": "Drink Water"}, headers=alice)
+    # Update & delete (editing reminders keeps streak intact)
+    patched = client.patch(
+        f"/habits/{h_id}",
+        json={
+            "name": "Drink Water",
+            "frequency_config": {"type": "daily", "reminder_times": ["08:00", "20:00"]},
+        },
+        headers=alice,
+    )
     assert patched.status_code == 200
     assert patched.json()["name"] == "Drink Water"
+    assert patched.json()["frequency_config"]["reminder_times"] == ["08:00", "20:00"]
+    stats_after = client.get(
+        f"/habits/{h_id}/stats", params={"as_of": "2026-12-26"}, headers=alice
+    ).json()
+    assert stats_after["current_streak"] == 2
     assert client.delete(f"/habits/{h_id}", headers=alice).status_code == 204
     assert client.get("/habits", headers=alice).json() == []

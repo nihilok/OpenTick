@@ -89,6 +89,11 @@ class TagResponse(BaseModel):
     name: str
 
 
+class TaskRepeatRule(BaseModel):
+    freq: Literal["daily", "weekly", "weekdays"]
+    days: list[int] = Field(default_factory=list)
+
+
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=500)
     notes: str = ""
@@ -100,6 +105,7 @@ class TaskCreate(BaseModel):
     status: TaskStatus = "open"
     due_date: dt.date | None = None
     due_time: dt.time | None = None
+    repeat_rule: TaskRepeatRule | None = None
     tag_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
@@ -114,6 +120,7 @@ class TaskUpdate(BaseModel):
     status: TaskStatus | None = None
     due_date: dt.date | None = None
     due_time: dt.time | None = None
+    repeat_rule: TaskRepeatRule | None = None
     tag_ids: list[uuid.UUID] | None = None
 
 
@@ -131,6 +138,7 @@ class TaskResponse(BaseModel):
     status: TaskStatus
     due_date: dt.date | None
     due_time: dt.time | None = None
+    repeat_rule: TaskRepeatRule | None = None
     payload_hash: str
     eisenhower_quadrant: EisenhowerQuadrant
     priority_score: int

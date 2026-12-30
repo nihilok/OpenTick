@@ -359,3 +359,61 @@ def test_lists_update_delete_and_inbox_default_order(
     assert client.delete(f"/lists/{work['id']}", headers=alice).status_code == 204
     fetched = client.get(f"/tasks/{task['id']}", headers=alice).json()
     assert fetched["list_id"] == inbox["id"]
+
+
+def test_repeating_task_advances_due_date_on_complete(
+    client: TestClient, db_session: Session
+) -> None:
+    import datetime as dt
+
+    from app.recurrence import next_repeat_date
+
+    # Pure helper checks
+    assert next_repeat_date(
+        dt.date(2026, 12, 30), {"freq": "daily"}, today=dt.date(2026, 12, 30)
+    ) == dt.date(2026, 12, 31)
+    assert next_repeat_date(
+        dt.date(2026, 12, 20), {"freq": "daily"}, today=dt.date(2026, 12, 30)
+    ) == dt.date(2026, 12, 31)
+    assert next_repeat_date(
+        dt.date(2026, 12, 30), {"freq": "weekly"}, today=dt.date(2026, 12, 30)
+    ) == dt.date(2027, 1, 6)
+    # 2026-12-30 is Wednesday (weekday 2). Next in Mon(0), Fri(4) is Friday 2027-01-01.
+    assert next_repeat_date(
+        dt.date(2026, 12, 30), {"freq": "weekdays", "days": [0, 4]}, today=dt.date(2026, 12, 30)
+    ) == dt.date(2027, 1, 1)
+
+    _seed_couple(db_session)
+    alice = _login(client, "alice@example.com")
+
+    today = dt.date.today()
+    created = client.post(
+        "/tasks",
+        json={
+            "title": "Take vitamins",
+            "due_date": today.isoformat(),
+            "due_time": "08:30:00",
+            "repeat_rule": {"freq": "daily"},
+        },
+        headers=alice,
+    )
+    assert created.status_code == 201
+    task = created.json()
+    assert task["repeat_rule"] == {"freq": "daily", "days": []}
+
+    # Completing a repeating task keeps it open and advances due_date to tomorrow
+    done = client.patch(f"/tasks/{task['id']}", json={"status": "done"}, headers=alice)
+    assert done.status_code == 200
+    body = done.json()
+    assert body["status"] == "open"
+    assert body["due_date"] == (today + dt.timedelta(days=1)).isoformat()
+
+    # Clearing repeat_rule allows normal completion
+    cleared = client.patch(
+        f"/tasks/{task['id']}",
+        json={"repeat_rule": None, "status": "done"},
+        headers=alice,
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["repeat_rule"] is None
+    assert cleared.json()["status"] == "done"

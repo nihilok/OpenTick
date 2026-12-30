@@ -1013,8 +1013,19 @@ export interface components {
             due_date?: string | null;
             /** Due Time */
             due_time?: string | null;
+            repeat_rule?: components["schemas"]["TaskRepeatRule"] | null;
             /** Tag Ids */
             tag_ids?: string[];
+        };
+        /** TaskRepeatRule */
+        TaskRepeatRule: {
+            /**
+             * Freq
+             * @enum {string}
+             */
+            freq: "daily" | "weekly" | "weekdays";
+            /** Days */
+            days?: number[];
         };
         /** TaskResponse */
         TaskResponse: {
@@ -1059,6 +1070,7 @@ export interface components {
             due_date: string | null;
             /** Due Time */
             due_time?: string | null;
+            repeat_rule?: components["schemas"]["TaskRepeatRule"] | null;
             /** Payload Hash */
             payload_hash: string;
             /**
@@ -1100,6 +1112,7 @@ export interface components {
             due_date?: string | null;
             /** Due Time */
             due_time?: string | null;
+            repeat_rule?: components["schemas"]["TaskRepeatRule"] | null;
             /** Tag Ids */
             tag_ids?: string[] | null;
         };

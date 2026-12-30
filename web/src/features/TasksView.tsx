@@ -3,18 +3,19 @@ import {
   Calendar,
   Check,
   ChevronDown,
-  Flag,
   Hash,
   Lock,
   Plus,
+  Repeat,
   SlidersHorizontal,
   Trash2,
-  Users,
 } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type TaskStatus, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
 import { ListManagerModal } from "../components/ListManagerModal";
+import { formatRepeatRule } from "../components/RepeatPicker";
+import { TaskCreateSheet } from "../components/TaskCreateSheet";
 import { TaskEditorModal } from "../components/TaskEditorModal";
 import * as ui from "../components/ui.css";
 import { playTaskCompleteSound } from "../theme/sound";
@@ -63,8 +64,8 @@ export function TasksView() {
   const [dueTimeOverride, setDueTimeOverride] = useState<string | null>(null);
   const [priorityOverride, setPriorityOverride] = useState<number | null>(null);
   const [listOverride, setListOverride] = useState<string | null | undefined>(undefined);
-  const [visibility, setVisibility] = useState<Visibility>("household");
-  const [assigneeId, setAssigneeId] = useState<string>("");
+  const [visibility] = useState<Visibility>("household");
+  const [assigneeId] = useState<string>("");
 
   const composerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -80,17 +81,6 @@ export function TasksView() {
   useLayoutEffect(() => {
     syncScroll();
   }, [rawInput]);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    function handleOutside(e: MouseEvent) {
-      if (composerRef.current && !composerRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, [menuOpen]);
 
   const membersQuery = useQuery({
     queryKey: ["household-members"],
@@ -244,19 +234,31 @@ export function TasksView() {
     onSuccess: invalidate,
   });
 
-  function handleToggleDone(task: { id: string; status: TaskStatus }) {
+  function handleToggleDone(task: components["schemas"]["TaskResponse"]) {
     const markingDone = task.status !== "done";
     if (!markingDone) {
-      toggleDone.mutate(task);
+      toggleDone.mutate({ id: task.id, status: task.status });
       return;
     }
     playTaskCompleteSound();
+    if (task.repeat_rule) {
+      setJustDoneIds((prev) => new Set(prev).add(task.id));
+      toggleDone.mutate({ id: task.id, status: task.status });
+      window.setTimeout(() => {
+        setJustDoneIds((prev) => {
+          const next = new Set(prev);
+          next.delete(task.id);
+          return next;
+        });
+      }, 420);
+      return;
+    }
     setJustDoneIds((prev) => new Set(prev).add(task.id));
     if (statusFilter === "open") {
       setCompletingIds((prev) => new Set(prev).add(task.id));
     }
     window.setTimeout(() => {
-      toggleDone.mutate(task);
+      toggleDone.mutate({ id: task.id, status: task.status });
       window.setTimeout(() => {
         setJustDoneIds((prev) => {
           const next = new Set(prev);
@@ -462,119 +464,27 @@ export function TasksView() {
         )}
 
         {menuOpen && (
-          <div className={s.popover} role="dialog" aria-label="Task options">
-            <div className={s.popoverSection}>
-              <span className={s.popoverLabel}>Priority</span>
-              <div className={s.flagRow}>
-                {PRIORITY_OPTIONS.map((opt, idx) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={s.flagBtn[opt.key]}
-                    data-active={effectivePriorityIdx === idx}
-                    title={opt.label}
-                    aria-label={opt.label}
-                    onClick={() => setPriorityOverride(idx)}
-                  >
-                    <Flag size={14} fill={effectivePriorityIdx === idx ? "currentColor" : "none"} />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className={s.popoverSection}>
-              <span className={s.popoverLabel}>Due date</span>
-              <div className={s.dateQuickRow}>
-                {[
-                  { label: "Today", iso: addDaysIso(0) },
-                  { label: "Tmr", iso: addDaysIso(1) },
-                  { label: "+7d", iso: addDaysIso(7) },
-                ].map(({ label, iso }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    className={s.dateQuickBtn}
-                    data-active={effectiveDueDate === iso}
-                    onClick={() => setDueDateOverride(effectiveDueDate === iso ? null : iso)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <input
-                type="date"
-                className={s.popoverSelect}
-                value={effectiveDueDate ?? ""}
-                onChange={(e) => setDueDateOverride(e.target.value || null)}
-                aria-label="Pick due date"
-              />
-              <input
-                type="time"
-                className={s.popoverSelect}
-                value={effectiveDueTime ?? ""}
-                onChange={(e) => setDueTimeOverride(e.target.value || null)}
-                aria-label="Pick reminder time"
-              />
-            </div>
-
-            <div className={s.popoverDivider} />
-
-            <div className={s.popoverSection}>
-              <span className={s.popoverLabel}>List</span>
-              <select
-                className={s.popoverSelect}
-                value={effectiveListId ?? ""}
-                onChange={(e) => setListOverride(e.target.value || null)}
-                aria-label="Destination list"
-              >
-                {!inboxList && <option value="">Inbox</option>}
-                {lists.map((lst) => (
-                  <option key={lst.id} value={lst.id}>
-                    {lst.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className={s.popoverSection}>
-              <span className={s.popoverLabel}>Assignee</span>
-              <select
-                className={s.popoverSelect}
-                value={assigneeId}
-                onChange={(e) => setAssigneeId(e.target.value)}
-                aria-label="Assignee"
-              >
-                <option value="">Me (default)</option>
-                {members.map((m) => (
-                  <option key={m.user_id} value={m.user_id}>
-                    {m.display_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className={s.popoverSection}>
-              <span className={s.popoverLabel}>Visibility</span>
-              <div className={s.visRow}>
-                <button
-                  type="button"
-                  className={s.visBtn}
-                  data-active={visibility === "household"}
-                  onClick={() => setVisibility("household")}
-                >
-                  <Users size={12} /> Household
-                </button>
-                <button
-                  type="button"
-                  className={s.visBtn}
-                  data-active={visibility === "private"}
-                  onClick={() => setVisibility("private")}
-                >
-                  <Lock size={12} /> Private
-                </button>
-              </div>
-            </div>
-          </div>
+          <TaskCreateSheet
+            initialTitle={parsed.cleanTitle || rawInput.trim()}
+            initialNotes={notes}
+            initialDueDate={effectiveDueDate}
+            initialDueTime={effectiveDueTime}
+            initialUrgency={effectivePriority.urgency}
+            initialImportance={effectivePriority.importance}
+            initialListId={effectiveListId}
+            initialVisibility={visibility}
+            initialAssigneeId={assigneeId}
+            onClose={() => setMenuOpen(false)}
+            onCreated={() => {
+              setRawInput("");
+              setNotes("");
+              setShowNotes(false);
+              setDueDateOverride(null);
+              setDueTimeOverride(null);
+              setPriorityOverride(null);
+              setListOverride(undefined);
+            }}
+          />
         )}
       </div>
 
@@ -657,7 +567,7 @@ export function TasksView() {
                   data-done={isDone}
                   data-just-done={isJustDone}
                   aria-label={isDone ? "Reopen task" : "Complete task"}
-                  onClick={() => handleToggleDone({ id: task.id, status: task.status })}
+                  onClick={() => handleToggleDone(task)}
                 >
                   {isDone && (
                     <span className={s.checkIcon}>
@@ -685,6 +595,11 @@ export function TasksView() {
                     <span className={ui.quadrantBadge[task.eisenhower_quadrant]}>
                       {task.eisenhower_quadrant}
                     </span>
+                    {task.repeat_rule && (
+                      <span className={ui.badgeMuted} title="Repeating task">
+                        <Repeat size={10} /> {formatRepeatRule(task.repeat_rule)}
+                      </span>
+                    )}
                     {task.visibility === "private" && (
                       <span className={ui.badgeMuted} title="Private">
                         <Lock size={10} /> Private

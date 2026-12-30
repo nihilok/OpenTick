@@ -185,7 +185,7 @@ def apply_task_update_with_outbox(
         or ("due_time" in updates and updates["due_time"] != task.due_time)
         or (old_status == "done" and new_values["status"] == "open")
     )
-    if should_reset_notify:
+    if should_reset_notify and "notified_at" not in updates:
         updates = {**updates, "notified_at": None}
 
     dialect_name = db.get_bind().dialect.name

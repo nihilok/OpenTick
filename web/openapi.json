@@ -3391,6 +3391,16 @@
             ],
             "title": "Due Time"
           },
+          "repeat_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskRepeatRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "tag_ids": {
             "items": {
               "type": "string",
@@ -3405,6 +3415,31 @@
           "title"
         ],
         "title": "TaskCreate"
+      },
+      "TaskRepeatRule": {
+        "properties": {
+          "freq": {
+            "type": "string",
+            "enum": [
+              "daily",
+              "weekly",
+              "weekdays"
+            ],
+            "title": "Freq"
+          },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "freq"
+        ],
+        "title": "TaskRepeatRule"
       },
       "TaskResponse": {
         "properties": {
@@ -3503,6 +3538,16 @@
               }
             ],
             "title": "Due Time"
+          },
+          "repeat_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskRepeatRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "payload_hash": {
             "type": "string",
@@ -3696,6 +3741,16 @@
               }
             ],
             "title": "Due Time"
+          },
+          "repeat_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskRepeatRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tag_ids": {
             "anyOf": [
