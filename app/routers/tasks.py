@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.deps import RequestContext, get_ctx
-from app.models import HouseholdMember, SyncOutbox, Tag, Task, TaskList, TaskTag
+from app.models import ExternalLink, HouseholdMember, SyncOutbox, Tag, Task, TaskList, TaskTag
 from app.recurrence import next_repeat_date
 from app.schemas import (
     EisenhowerQuadrant,
@@ -303,14 +303,38 @@ def delete_task(
         )
     )
     if task.visibility == "household":
-        enqueue_outbox_for_connections(
-            db,
-            household_id=ctx.household_id,
-            entity_id=task.id,
-            op="delete",
-            payload_hash=task.payload_hash,
-            payload_json={"id": str(task.id)},
+        # Capture remote_id BEFORE db.delete(task) cascades external_links away.
+        links = (
+            db.execute(
+                select(ExternalLink).where(
+                    ExternalLink.household_id == ctx.household_id,
+                    ExternalLink.local_task_id == task.id,
+                )
+            )
+            .scalars()
+            .all()
         )
+        if links:
+            for link in links:
+                db.add(
+                    SyncOutbox(
+                        household_id=ctx.household_id,
+                        connection_id=link.connection_id,
+                        entity_id=task.id,
+                        op="delete",
+                        payload_hash=task.payload_hash,
+                        payload_json={"id": str(task.id), "remote_id": link.remote_id},
+                    )
+                )
+        else:
+            enqueue_outbox_for_connections(
+                db,
+                household_id=ctx.household_id,
+                entity_id=task.id,
+                op="delete",
+                payload_hash=task.payload_hash,
+                payload_json={"id": str(task.id)},
+            )
     db.delete(task)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

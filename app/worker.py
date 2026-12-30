@@ -173,9 +173,17 @@ def process_outbox_batch(
                     adapter.complete(existing_link.remote_id)
                     existing_link.last_hash = item.payload_hash
                     existing_link.last_synced = current
-            elif item.op == "delete" and existing_link is not None:
-                adapter.delete(existing_link.remote_id)
-                db.delete(existing_link)
+            elif item.op == "delete":
+                raw_remote_id = (item.payload_json or {}).get("remote_id")
+                remote_id_to_delete = (
+                    existing_link.remote_id
+                    if existing_link is not None
+                    else (str(raw_remote_id).strip() if raw_remote_id else None)
+                )
+                if remote_id_to_delete is not None:
+                    adapter.delete(remote_id_to_delete)
+                if existing_link is not None:
+                    db.delete(existing_link)
 
             db.delete(item)
             succeeded += 1
@@ -281,6 +289,23 @@ def pull_inbound_completions(
             .all()
         )
         linked_remote_ids = {link.remote_id for link in links}
+        # Skip remote_ids that already have a pending delete in sync_outbox so we
+        # never re-import a task while its remote deletion is still in flight.
+        pending_delete_payloads = (
+            db.execute(
+                select(SyncOutbox.payload_json).where(
+                    SyncOutbox.household_id == conn.household_id,
+                    SyncOutbox.connection_id == conn.id,
+                    SyncOutbox.op == "delete",
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for payload in pending_delete_payloads:
+            rid = (payload or {}).get("remote_id")
+            if rid:
+                linked_remote_ids.add(str(rid).strip())
         cat_to_user = _build_category_user_map(conn.config_json)
 
         adapter = resolver(conn)

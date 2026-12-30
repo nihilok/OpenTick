@@ -198,3 +198,75 @@ def test_worker_skips_stale_upsert_for_deleted_task(db_session: Session) -> None
     assert called is False
     assert res.skipped == 1
     assert db_session.execute(select(SyncOutbox)).scalars().all() == []
+
+
+def test_delete_outbox_carries_remote_id_and_blocks_inbound_reimport(db_session: Session) -> None:
+    import uuid
+
+    from app.worker import process_outbox_batch
+
+    hh = Household(name="Home")
+    db_session.add(hh)
+    db_session.flush()
+    mike = User(email="mike-del@example.com", display_name="Mike", is_active=True)
+    db_session.add(mike)
+    db_session.flush()
+    conn = IntegrationConnection(
+        household_id=hh.id,
+        provider="skylight",
+        secret_ref="SKYLIGHT_TEST",
+        config_json={"user_category_map": {str(mike.id): "cat-1"}},
+        enabled=True,
+        auth_state="ok",
+    )
+    db_session.add(conn)
+    db_session.flush()
+
+    deleted_task_id = uuid.uuid7()
+    db_session.add(
+        SyncOutbox(
+            household_id=hh.id,
+            connection_id=conn.id,
+            entity_id=deleted_task_id,
+            op="delete",
+            payload_hash="deadbeef",
+            payload_json={"id": str(deleted_task_id), "remote_id": "skylight-999"},
+        )
+    )
+    db_session.commit()
+
+    deleted_remote_ids: list[str] = []
+
+    class DeleteFakeAdapter:
+        def upsert(self, payload: dict[str, Any], *, remote_id: str | None = None) -> str:
+            return "unused"
+
+        def complete(self, remote_id: str) -> None:
+            return None
+
+        def delete(self, remote_id: str) -> None:
+            deleted_remote_ids.append(remote_id)
+
+        def list_chores_detailed(self, *, after: str, before: str) -> list[dict[str, Any]]:
+            return [
+                {
+                    "remote_id": "skylight-999",
+                    "title": "Just deleted",
+                    "status": "pending",
+                    "due_date": dt.date.today().isoformat(),
+                    "due_time": None,
+                    "category_id": "cat-1",
+                }
+            ]
+
+    fake = DeleteFakeAdapter()
+    # Inbound pull must NOT re-import while delete is pending.
+    imported = pull_inbound_completions(db_session, adapter_resolver=lambda _c: fake)
+    assert imported == 0
+    assert db_session.execute(select(Task)).scalars().all() == []
+
+    # Outbox delete must call adapter.delete('skylight-999') even with no external_links row.
+    res = process_outbox_batch(db_session, adapter_resolver=lambda _c: fake)
+    assert res.succeeded == 1
+    assert deleted_remote_ids == ["skylight-999"]
+    assert db_session.execute(select(SyncOutbox)).scalars().all() == []
