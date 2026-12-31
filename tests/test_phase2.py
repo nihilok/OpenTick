@@ -417,3 +417,39 @@ def test_repeating_task_advances_due_date_on_complete(
     assert cleared.status_code == 200
     assert cleared.json()["repeat_rule"] is None
     assert cleared.json()["status"] == "done"
+
+
+def test_list_tasks_sorted_by_due_date_nulls_first(client: TestClient, db_session: Session) -> None:
+    import datetime as dt
+
+    _seed_couple(db_session)
+    alice = _login(client, "alice@example.com")
+
+    client.post(
+        "/tasks",
+        json={"title": "Later", "due_date": (dt.date.today() + dt.timedelta(days=5)).isoformat()},
+        headers=alice,
+    )
+    client.post(
+        "/tasks",
+        json={
+            "title": "Soon PM",
+            "due_date": (dt.date.today() + dt.timedelta(days=1)).isoformat(),
+            "due_time": "17:00:00",
+        },
+        headers=alice,
+    )
+    client.post(
+        "/tasks",
+        json={
+            "title": "Soon AM",
+            "due_date": (dt.date.today() + dt.timedelta(days=1)).isoformat(),
+            "due_time": "09:00:00",
+        },
+        headers=alice,
+    )
+    client.post("/tasks", json={"title": "No due date"}, headers=alice)
+
+    res = client.get("/tasks", headers=alice)
+    assert res.status_code == 200
+    assert [t["title"] for t in res.json()] == ["No due date", "Soon AM", "Soon PM", "Later"]

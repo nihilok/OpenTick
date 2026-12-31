@@ -155,7 +155,17 @@ def list_tasks(
     if due_date is not None:
         stmt = stmt.where(Task.due_date == due_date)
 
-    rows = list(db.execute(stmt.order_by(Task.updated_at.desc())).scalars().all())
+    rows = list(
+        db.execute(
+            stmt.order_by(
+                Task.due_date.asc().nulls_first(),
+                Task.due_time.asc().nulls_first(),
+                Task.updated_at.desc(),
+            )
+        )
+        .scalars()
+        .all()
+    )
     return serialize_tasks(db, rows)
 
 
