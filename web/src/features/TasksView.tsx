@@ -315,7 +315,7 @@ export function TasksView() {
         <div>
           <h1 className={ui.title}>Tasks</h1>
           <p className={ui.subtitle}>
-            Household tasks sync to Skylight & Google Calendar; private tasks stay local.
+            Household tasks sync to Skylight; private tasks stay local.
           </p>
         </div>
       </header>
