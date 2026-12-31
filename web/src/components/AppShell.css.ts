@@ -9,9 +9,11 @@ export const shell = style({
   color: vars.color.text,
   "@media": {
     "(max-width: 760px)": {
-      gridTemplateColumns: "1fr",
-      paddingTop: "calc(52px + env(safe-area-inset-top, 0px))",
-      paddingBottom: "calc(68px + env(safe-area-inset-bottom, 0px))",
+      display: "flex",
+      flexDirection: "column",
+      height: "100dvh",
+      minHeight: "100dvh",
+      overflow: "hidden",
     },
   },
 });
@@ -131,12 +133,9 @@ export const mobileHeader = style({
   "@media": {
     "(max-width: 760px)": {
       display: "flex",
+      flex: "0 0 auto",
       alignItems: "center",
       justifyContent: "space-between",
-      position: "fixed",
-      top: 0,
-      left: 0,
-      right: 0,
       height: "calc(52px + env(safe-area-inset-top, 0px))",
       padding: `env(safe-area-inset-top, 0px) ${vars.space.md} 0`,
       backgroundColor: vars.color.surface,
@@ -171,6 +170,12 @@ export const main = style({
   margin: "0 auto",
   "@media": {
     "(max-width: 760px)": {
+      flex: "1 1 auto",
+      minHeight: 0,
+      overflowY: "auto",
+      overflowX: "hidden",
+      overscrollBehaviorY: "contain",
+      WebkitOverflowScrolling: "touch",
       padding: `${vars.space.md} ${vars.space.md} ${vars.space.lg}`,
     },
   },
@@ -181,12 +186,9 @@ export const mobileBar = style({
   "@media": {
     "(max-width: 760px)": {
       display: "flex",
+      flex: "0 0 auto",
       justifyContent: "space-around",
       alignItems: "center",
-      position: "fixed",
-      bottom: 0,
-      left: 0,
-      right: 0,
       height: "calc(60px + env(safe-area-inset-bottom, 0px))",
       paddingBottom: "env(safe-area-inset-bottom, 0px)",
       backgroundColor: vars.color.surface,

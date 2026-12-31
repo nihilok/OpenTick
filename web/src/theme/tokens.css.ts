@@ -141,6 +141,14 @@ globalStyle("html, body, #root", {
   backgroundColor: vars.color.bg,
   color: vars.color.text,
   WebkitFontSmoothing: "antialiased",
+  "@media": {
+    "(max-width: 760px)": {
+      height: "100dvh",
+      minHeight: "100dvh",
+      overflow: "hidden",
+      overscrollBehavior: "none",
+    },
+  },
 });
 
 globalStyle("button, input, select, textarea", {
