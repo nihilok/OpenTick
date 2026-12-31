@@ -12,6 +12,15 @@
 #   public *;
 #}
 
+# Keep Capacitor plugin methods invoked via reflection
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keepclassmembers class * extends com.getcapacitor.Plugin {
+    @com.getcapacitor.PluginMethod public *;
+}
+
+# Keep OpenTick native reminder plugin, receivers, services, and activities
+-keep class dev.jarv.opentick.** { *; }
+
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable

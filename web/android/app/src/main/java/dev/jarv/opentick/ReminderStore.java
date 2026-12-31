@@ -209,6 +209,14 @@ public final class ReminderStore {
         }
     }
 
+    private static String extractHabitId(String taskId) {
+        if (taskId == null || !taskId.startsWith("habit:")) return null;
+        String rest = taskId.substring("habit:".length());
+        int sep = rest.indexOf(':');
+        String id = sep >= 0 ? rest.substring(0, sep) : rest;
+        return id.isEmpty() ? null : id;
+    }
+
     public static void completeTaskAsync(Context context, String taskId, boolean isPreview) {
         cancelNotification(context, taskId);
         if (isPreview || taskId == null || taskId.isEmpty()) return;
@@ -220,13 +228,23 @@ public final class ReminderStore {
         String token = getToken(context);
         if (token == null || token.isEmpty()) return;
 
+        String habitId = extractHabitId(taskId);
         IO_EXECUTOR.execute(() -> {
             try {
-                JSONObject body = new JSONObject();
-                body.put("status", "done");
-                patchTask(apiUrl, token, taskId, body.toString());
+                if (habitId != null) {
+                    String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                    JSONObject body = new JSONObject();
+                    body.put("log_date", today);
+                    body.put("status", "done");
+                    body.put("value", 1);
+                    sendJsonRequest("POST", apiUrl + "/habits/" + habitId + "/logs", token, body.toString());
+                } else {
+                    JSONObject body = new JSONObject();
+                    body.put("status", "done");
+                    sendJsonRequest("PATCH", apiUrl + "/tasks/" + taskId, token, body.toString());
+                }
             } catch (Exception e) {
-                Log.w(TAG, "Failed completing task " + taskId, e);
+                Log.w(TAG, "Failed completing " + taskId, e);
             }
         });
     }
@@ -246,6 +264,9 @@ public final class ReminderStore {
         if (am != null) {
             scheduleAlarm(context, am, taskId, title, notes, quadrant, nextAtMs);
         }
+        // Habit reminders snooze locally only (no task due_date/due_time to patch).
+        if (extractHabitId(taskId) != null) return;
+
         String apiUrl = getApiUrl(context);
         String token = getToken(context);
         if (token == null || token.isEmpty()) return;
@@ -258,17 +279,17 @@ public final class ReminderStore {
                 JSONObject body = new JSONObject();
                 body.put("due_date", dueDate);
                 body.put("due_time", dueTime);
-                patchTask(apiUrl, token, taskId, body.toString());
+                sendJsonRequest("PATCH", apiUrl + "/tasks/" + taskId, token, body.toString());
             } catch (Exception e) {
                 Log.w(TAG, "Failed snoozing task " + taskId, e);
             }
         });
     }
 
-    private static void patchTask(String apiUrl, String token, String taskId, String jsonBody) throws Exception {
-        URL url = new URL(apiUrl + "/tasks/" + taskId);
+    private static void sendJsonRequest(String method, String fullUrl, String token, String jsonBody) throws Exception {
+        URL url = new URL(fullUrl);
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setRequestMethod("PATCH");
+        conn.setRequestMethod(method);
         conn.setConnectTimeout(10000);
         conn.setReadTimeout(10000);
         conn.setDoOutput(true);
@@ -280,7 +301,7 @@ public final class ReminderStore {
             os.write(bytes);
         }
         int code = conn.getResponseCode();
-        Log.i(TAG, "PATCH /tasks/" + taskId + " -> HTTP " + code);
+        Log.i(TAG, method + " " + fullUrl + " -> HTTP " + code);
         conn.disconnect();
     }
 
@@ -301,6 +322,8 @@ public final class ReminderStore {
                 return 0xFF60A5FA;
             case "Q4":
                 return 0xFFA8A29E;
+            case "HABIT":
+                return 0xFF5FA891;
             default:
                 return 0xFFF5A68C;
         }

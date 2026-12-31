@@ -42,3 +42,9 @@ web/dist/
 
 # Vendored local agent skill assets (already installed globally)
 .agent/
+
+# Android signing & release artifacts
+*.jks
+*.keystore
+*.apk
+*.aab
