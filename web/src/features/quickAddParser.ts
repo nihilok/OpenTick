@@ -61,7 +61,8 @@ export function formatShortDate(iso: string, today: Date = new Date()): string {
   if (!y || !m || !d) return iso;
   const target = new Date(y, m - 1, d);
   const diffDays = Math.round(
-    (target.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
+    (target.getTime() -
+      new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
       86_400_000,
   );
   if (diffDays > 1 && diffDays < 7) {

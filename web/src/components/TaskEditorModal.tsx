@@ -135,12 +135,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
       >
         <div className={s.header}>
           <h2 className={s.heading}>Edit task</h2>
-          <button
-            type="button"
-            className={s.closeBtn}
-            onClick={onClose}
-            aria-label="Close"
-          >
+          <button type="button" className={s.closeBtn} onClick={onClose} aria-label="Close">
             <X size={17} />
           </button>
         </div>
@@ -218,11 +213,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
         <div className={s.row2}>
           <label className={s.field}>
             <span className={s.label}>List</span>
-            <select
-              className={s.input}
-              value={listId}
-              onChange={(e) => setListId(e.target.value)}
-            >
+            <select className={s.input} value={listId} onChange={(e) => setListId(e.target.value)}>
               {(!hasInboxList || listId === "") && <option value="">Inbox</option>}
               {lists.map((lst) => (
                 <option key={lst.id} value={lst.id}>

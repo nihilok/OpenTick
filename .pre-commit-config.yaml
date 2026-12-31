@@ -32,3 +32,16 @@ repos:
         language: system
         types: [python]
         pass_filenames: false
+      - id: biome
+        name: biome check (web)
+        entry: bash -c 'cd web && npx biome check --no-errors-on-unmatched'
+        language: system
+        files: ^web/(src/|vite\.config\.ts$|capacitor\.config\.ts$)
+        exclude: ^web/src/api/schema\.d\.ts$
+        pass_filenames: false
+      - id: tsc
+        name: tsc typecheck (web)
+        entry: bash -c 'cd web && npm run typecheck'
+        language: system
+        files: ^web/(src/|tsconfig\.json$|vite\.config\.ts$|capacitor\.config\.ts$)
+        pass_filenames: false

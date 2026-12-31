@@ -167,12 +167,7 @@ export function ListManagerModal({ onClose, onListDeleted }: ListManagerModalPro
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        className={m.sheet}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Manage lists"
-      >
+      <div className={m.sheet} role="dialog" aria-modal="true" aria-label="Manage lists">
         <div className={m.header}>
           <h2 className={m.heading}>Manage lists</h2>
           <button type="button" className={m.closeBtn} onClick={onClose} aria-label="Close">

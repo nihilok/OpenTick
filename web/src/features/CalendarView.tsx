@@ -49,7 +49,11 @@ function startOfWeekMonday(iso: string): string {
   return toIso(dt);
 }
 
-function getMonthGrid(anchorIso: string): { cells: { iso: string; day: number; outside: boolean }[]; after: string; before: string } {
+function getMonthGrid(anchorIso: string): {
+  cells: { iso: string; day: number; outside: boolean }[];
+  after: string;
+  before: string;
+} {
   const dt = parseIso(anchorIso);
   const year = dt.getUTCFullYear();
   const month = dt.getUTCMonth();
@@ -313,11 +317,7 @@ export function CalendarView() {
               <ChevronLeft size={15} />
             </button>
             <div className={s.navDivider} />
-            <button
-              type="button"
-              className={s.navBtn}
-              onClick={() => setAnchor(today)}
-            >
+            <button type="button" className={s.navBtn} onClick={() => setAnchor(today)}>
               Today
             </button>
             <div className={s.navDivider} />
@@ -367,7 +367,11 @@ export function CalendarView() {
                       />
                       <span
                         className={s.pickerDot}
-                        style={cal.background_color ? { backgroundColor: cal.background_color } : undefined}
+                        style={
+                          cal.background_color
+                            ? { backgroundColor: cal.background_color }
+                            : undefined
+                        }
                       />
                       <span className={s.pickerLabel}>{cal.summary}</span>
                       {cal.primary && <span className={s.pickerBadge}>Primary</span>}
@@ -396,7 +400,8 @@ export function CalendarView() {
 
       {eventsQuery.isError && (
         <div className={s.errorBanner}>
-          Could not load Google Calendar events. Showing scheduled tasks only — check Integrations status.
+          Could not load Google Calendar events. Showing scheduled tasks only — check Integrations
+          status.
         </div>
       )}
 
@@ -593,7 +598,9 @@ export function CalendarView() {
                             </span>
                           )}
                           {item.event.location && (
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                            <span
+                              style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}
+                            >
                               <MapPin size={11} />
                               <span>{item.event.location}</span>
                             </span>
@@ -636,7 +643,9 @@ export function CalendarView() {
                           {item.task.eisenhower_quadrant}
                         </span>
                         {item.task.repeat_rule && (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}>
+                          <span
+                            style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}
+                          >
                             <Repeat size={11} />
                             {formatRepeatRule(item.task.repeat_rule)}
                           </span>
@@ -651,9 +660,7 @@ export function CalendarView() {
         ))
       )}
 
-      {editingTask && (
-        <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />
-      )}
+      {editingTask && <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />}
     </div>
   );
 }

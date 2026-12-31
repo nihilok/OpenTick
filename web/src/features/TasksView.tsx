@@ -10,7 +10,14 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api, type TaskStatus, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
 import { ListManagerModal } from "../components/ListManagerModal";
@@ -150,9 +157,7 @@ export function TasksView() {
   const matchingTags = useMemo(() => {
     if (parsed.activeTagQuery === null) return [];
     const q = parsed.activeTagQuery.toLowerCase();
-    return tags
-      .filter((t) => t.name.toLowerCase().includes(q))
-      .slice(0, 6);
+    return tags.filter((t) => t.name.toLowerCase().includes(q)).slice(0, 6);
   }, [parsed.activeTagQuery, tags]);
 
   const invalidate = () => {
@@ -257,21 +262,24 @@ export function TasksView() {
     if (statusFilter === "open") {
       setCompletingIds((prev) => new Set(prev).add(task.id));
     }
-    window.setTimeout(() => {
-      toggleDone.mutate({ id: task.id, status: task.status });
-      window.setTimeout(() => {
-        setJustDoneIds((prev) => {
-          const next = new Set(prev);
-          next.delete(task.id);
-          return next;
-        });
-        setCompletingIds((prev) => {
-          const next = new Set(prev);
-          next.delete(task.id);
-          return next;
-        });
-      }, 260);
-    }, statusFilter === "open" ? 360 : 80);
+    window.setTimeout(
+      () => {
+        toggleDone.mutate({ id: task.id, status: task.status });
+        window.setTimeout(() => {
+          setJustDoneIds((prev) => {
+            const next = new Set(prev);
+            next.delete(task.id);
+            return next;
+          });
+          setCompletingIds((prev) => {
+            const next = new Set(prev);
+            next.delete(task.id);
+            return next;
+          });
+        }, 260);
+      },
+      statusFilter === "open" ? 360 : 80,
+    );
   }
 
   function handleSubmit(e: FormEvent) {
@@ -314,9 +322,7 @@ export function TasksView() {
       <header className={ui.pageHeader}>
         <div>
           <h1 className={ui.title}>Tasks</h1>
-          <p className={ui.subtitle}>
-            Household tasks sync to Skylight; private tasks stay local.
-          </p>
+          <p className={ui.subtitle}>Household tasks sync to Skylight; private tasks stay local.</p>
         </div>
       </header>
 
@@ -397,9 +403,7 @@ export function TasksView() {
                   </span>
                 )}
                 {assigneeId && memberNameById.get(assigneeId) && (
-                  <span className={ui.badgeMuted}>
-                    {memberNameById.get(assigneeId)}
-                  </span>
+                  <span className={ui.badgeMuted}>{memberNameById.get(assigneeId)}</span>
                 )}
                 {parsed.tagNames.map((t) => (
                   <span key={t} className={ui.badgeMuted}>
@@ -624,9 +628,7 @@ export function TasksView() {
                       </span>
                     )}
                     {task.assignee_id && memberNameById.get(task.assignee_id) && (
-                      <span className={ui.badgeMuted}>
-                        {memberNameById.get(task.assignee_id)}
-                      </span>
+                      <span className={ui.badgeMuted}>{memberNameById.get(task.assignee_id)}</span>
                     )}
                   </div>
                 </div>
@@ -650,9 +652,7 @@ export function TasksView() {
         )}
       </div>
 
-      {editingTask && (
-        <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />
-      )}
+      {editingTask && <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />}
 
       {listManagerOpen && (
         <ListManagerModal

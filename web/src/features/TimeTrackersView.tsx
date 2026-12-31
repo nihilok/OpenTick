@@ -407,7 +407,12 @@ function TrackerDetail({
           <button
             type="button"
             className={ui.pill}
-            style={{ marginBottom: "8px", display: "inline-flex", alignItems: "center", gap: "5px" }}
+            style={{
+              marginBottom: "8px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
             onClick={onBack}
           >
             <ArrowLeft size={13} /> All Trackers
@@ -469,7 +474,11 @@ function TrackerDetail({
           >
             <ChevronLeft size={14} />
           </button>
-          <strong>{selectedDate === today ? `Today · ${formatDayFull(selectedDate)}` : formatDayFull(selectedDate)}</strong>
+          <strong>
+            {selectedDate === today
+              ? `Today · ${formatDayFull(selectedDate)}`
+              : formatDayFull(selectedDate)}
+          </strong>
           <button
             type="button"
             className={ui.pill}
@@ -551,7 +560,9 @@ function TrackerDetail({
             value={bulkNote}
             onChange={(e) => setBulkNote(e.target.value)}
           />
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}>
+          <label
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "13px" }}
+          >
             <input
               type="checkbox"
               checked={skipWeekends}
@@ -579,11 +590,7 @@ function TrackerDetail({
           <button type="button" className={ui.pill} onClick={() => void handleExportJson()}>
             <Download size={13} /> Backup JSON
           </button>
-          <button
-            type="button"
-            className={ui.pill}
-            onClick={() => fileRef.current?.click()}
-          >
+          <button type="button" className={ui.pill} onClick={() => fileRef.current?.click()}>
             <Upload size={13} /> Import JSON
           </button>
           <input
@@ -616,9 +623,7 @@ function TrackerDetail({
                   <div style={{ fontSize: "13px", fontWeight: 600 }}>
                     {formatDayFull(entry.entry_date)}
                   </div>
-                  {entry.note && (
-                    <div style={{ fontSize: "12px", opacity: 0.7 }}>{entry.note}</div>
-                  )}
+                  {entry.note && <div style={{ fontSize: "12px", opacity: 0.7 }}>{entry.note}</div>}
                 </div>
                 <strong style={{ fontVariantNumeric: "tabular-nums" }}>
                   {entry.hours} {tracker.unit}

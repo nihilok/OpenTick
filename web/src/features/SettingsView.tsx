@@ -320,9 +320,7 @@ export function SettingsView({ role }: SettingsViewProps) {
               Push notifications are not supported in this browser.
             </div>
           ) : !pushConfigQuery.data?.enabled ? (
-            <div className={ui.emptyState}>
-              Server VAPID keys are not configured yet.
-            </div>
+            <div className={ui.emptyState}>Server VAPID keys are not configured yet.</div>
           ) : (
             <div className={s.actions}>
               {pushSubscribed ? (
@@ -370,9 +368,7 @@ export function SettingsView({ role }: SettingsViewProps) {
                 </span>
                 <div className={s.actions}>
                   <span className={ui.badgeMuted}>state: {conn.auth_state}</span>
-                  <span className={ui.badgeMuted}>
-                    {conn.enabled ? "enabled" : "disabled"}
-                  </span>
+                  <span className={ui.badgeMuted}>{conn.enabled ? "enabled" : "disabled"}</span>
                 </div>
               </div>
               <div className={s.actions}>
@@ -380,9 +376,7 @@ export function SettingsView({ role }: SettingsViewProps) {
                   <button
                     type="button"
                     className={ui.ghostBtn}
-                    onClick={() =>
-                      toggleEnabled.mutate({ id: conn.id, enabled: !conn.enabled })
-                    }
+                    onClick={() => toggleEnabled.mutate({ id: conn.id, enabled: !conn.enabled })}
                   >
                     {conn.enabled ? "Disable" : "Enable"}
                   </button>
@@ -448,8 +442,8 @@ export function SettingsView({ role }: SettingsViewProps) {
           <div className={s.summaryBox}>
             <strong>{summary.dry_run ? "Dry-run preview" : "Import complete"}</strong> —{" "}
             {summary.total_rows} rows · {summary.created_tasks}{" "}
-            {summary.dry_run ? "would be created" : "created"} · {summary.skipped_tasks}{" "}
-            skipped · {summary.created_lists} lists · {summary.created_tags} tags
+            {summary.dry_run ? "would be created" : "created"} · {summary.skipped_tasks} skipped ·{" "}
+            {summary.created_lists} lists · {summary.created_tags} tags
           </div>
         )}
       </section>

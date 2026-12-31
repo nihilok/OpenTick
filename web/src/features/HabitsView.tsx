@@ -1,5 +1,18 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, Check, ChevronDown, ChevronUp, Flame, Lock, Minus, Pencil, Plus, Trash2, Users, X } from "lucide-react";
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Flame,
+  Lock,
+  Minus,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
 import { type FormEvent, useState } from "react";
 import {
   api,
@@ -14,7 +27,9 @@ import * as ui from "../components/ui.css";
 import { playHabitCompleteSound } from "../theme/sound";
 import * as s from "./HabitsView.css";
 
-function last7DaysIso(todayIso: string): { iso: string; label: string; dayNum: number; isToday: boolean }[] {
+function last7DaysIso(
+  todayIso: string,
+): { iso: string; label: string; dayNum: number; isToday: boolean }[] {
   const [y, m, d] = todayIso.split("-").map(Number);
   const result = [];
   for (let i = 6; i >= 0; i--) {
@@ -138,8 +153,7 @@ function HabitCard({
           {stats && (
             <div className={s.statsRow}>
               <span className={s.streakBadge} data-bump={justPulsed}>
-                <Flame size={11} />{" "}
-                <strong className={s.statVal}>{stats.current_streak}</strong>
+                <Flame size={11} /> <strong className={s.statVal}>{stats.current_streak}</strong>
               </span>
               <span>
                 Best <strong className={s.statVal}>{stats.longest_streak}</strong>
@@ -281,9 +295,7 @@ export function HabitsView() {
       <header className={ui.pageHeader}>
         <div>
           <h1 className={ui.title}>Habits</h1>
-          <p className={ui.subtitle}>
-            Private by default — your spouse never sees private habits.
-          </p>
+          <p className={ui.subtitle}>Private by default — your spouse never sees private habits.</p>
         </div>
       </header>
 

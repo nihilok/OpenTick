@@ -203,12 +203,7 @@ export function AppShell({
           >
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <button
-            type="button"
-            className={s.iconBtn}
-            onClick={onLogout}
-            aria-label="Sign out"
-          >
+          <button type="button" className={s.iconBtn} onClick={onLogout} aria-label="Sign out">
             <LogOut size={16} />
           </button>
         </div>

@@ -214,9 +214,7 @@ export function MatrixView() {
         })}
       </div>
 
-      {editingTask && (
-        <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />
-      )}
+      {editingTask && <TaskEditorModal task={editingTask} onClose={() => setEditingTask(null)} />}
     </div>
   );
 }

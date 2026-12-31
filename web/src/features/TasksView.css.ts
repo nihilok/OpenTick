@@ -1,5 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { checkPop, checkmarkDraw, easeOutExpo, ringBurst, rowExit } from "../theme/motion.css";
+import { checkmarkDraw, checkPop, easeOutExpo, ringBurst, rowExit } from "../theme/motion.css";
 import { vars } from "../theme/tokens.css";
 
 export const composerWrap = style({

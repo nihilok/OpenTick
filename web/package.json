@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "format": "biome format --write",
     "gen:api": "openapi-typescript openapi.json -o src/api/schema.d.ts",
     "cap:sync": "npm run build && npx cap sync android",
     "cap:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug"
@@ -23,6 +25,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@capacitor/cli": "^9.2.1",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

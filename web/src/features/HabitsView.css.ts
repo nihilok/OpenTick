@@ -1,5 +1,5 @@
 import { style } from "@vanilla-extract/css";
-import { checkPop, checkmarkDraw, easeOutExpo, ringBurst, streakBump } from "../theme/motion.css";
+import { checkmarkDraw, checkPop, easeOutExpo, ringBurst, streakBump } from "../theme/motion.css";
 import { vars } from "../theme/tokens.css";
 
 export const weekStrip = style({

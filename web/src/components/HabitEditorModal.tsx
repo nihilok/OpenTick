@@ -10,7 +10,9 @@ export function getHabitReminderTimes(habit: HabitResponse): string[] {
   if (!cfg || typeof cfg !== "object") return [];
   const raw = (cfg as Record<string, unknown>).reminder_times;
   if (!Array.isArray(raw)) return [];
-  return [...new Set(raw.filter((v): v is string => typeof v === "string" && /^\d{2}:\d{2}$/.test(v)))].sort();
+  return [
+    ...new Set(raw.filter((v): v is string => typeof v === "string" && /^\d{2}:\d{2}$/.test(v))),
+  ].sort();
 }
 
 interface HabitEditorModalProps {
@@ -148,7 +150,12 @@ export function HabitEditorModal({ habit, onClose }: HabitEditorModalProps) {
                 <span
                   key={time}
                   className={ui.badgeMuted}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "5px", padding: "4px 8px" }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    padding: "4px 8px",
+                  }}
                 >
                   <Bell size={11} />
                   {time}
@@ -196,9 +203,7 @@ export function HabitEditorModal({ habit, onClose }: HabitEditorModalProps) {
           </div>
         </div>
 
-        <p className={s.syncHint}>
-          Editing a habit keeps your streak and check-in history intact.
-        </p>
+        <p className={s.syncHint}>Editing a habit keeps your streak and check-in history intact.</p>
 
         <div className={s.footer}>
           <button

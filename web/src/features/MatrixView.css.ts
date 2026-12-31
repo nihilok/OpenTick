@@ -1,5 +1,5 @@
 import { style, styleVariants } from "@vanilla-extract/css";
-import { checkPop, checkmarkDraw, easeOutExpo, ringBurst, rowExit } from "../theme/motion.css";
+import { checkmarkDraw, checkPop, easeOutExpo, ringBurst, rowExit } from "../theme/motion.css";
 import { vars } from "../theme/tokens.css";
 
 export const grid = style({
@@ -47,10 +47,34 @@ export const qTitleGroup = style({
 });
 
 export const qDot = styleVariants({
-  Q1: { width: "8px", height: "8px", borderRadius: vars.radius.full, backgroundColor: vars.color.q1, flexShrink: 0 },
-  Q2: { width: "8px", height: "8px", borderRadius: vars.radius.full, backgroundColor: vars.color.q2, flexShrink: 0 },
-  Q3: { width: "8px", height: "8px", borderRadius: vars.radius.full, backgroundColor: vars.color.q3, flexShrink: 0 },
-  Q4: { width: "8px", height: "8px", borderRadius: vars.radius.full, backgroundColor: vars.color.q4, flexShrink: 0 },
+  Q1: {
+    width: "8px",
+    height: "8px",
+    borderRadius: vars.radius.full,
+    backgroundColor: vars.color.q1,
+    flexShrink: 0,
+  },
+  Q2: {
+    width: "8px",
+    height: "8px",
+    borderRadius: vars.radius.full,
+    backgroundColor: vars.color.q2,
+    flexShrink: 0,
+  },
+  Q3: {
+    width: "8px",
+    height: "8px",
+    borderRadius: vars.radius.full,
+    backgroundColor: vars.color.q3,
+    flexShrink: 0,
+  },
+  Q4: {
+    width: "8px",
+    height: "8px",
+    borderRadius: vars.radius.full,
+    backgroundColor: vars.color.q4,
+    flexShrink: 0,
+  },
 });
 
 export const qTitle = styleVariants({
@@ -123,8 +147,20 @@ export const checkCircle = styleVariants({
     selectors: {
       "&:hover": { backgroundColor: vars.color.q1Soft },
       "&:active": { transform: "scale(0.86)" },
-      '&[data-done="true"]': { backgroundColor: vars.color.q1, borderColor: vars.color.q1, animation: `${checkPop} 0.32s ${easeOutExpo}` },
-      '&[data-done="true"]::after': { content: '""', position: "absolute", inset: "-2px", borderRadius: vars.radius.full, border: `2px solid ${vars.color.q1}`, pointerEvents: "none", animation: `${ringBurst} 0.42s ${easeOutExpo} forwards` },
+      '&[data-done="true"]': {
+        backgroundColor: vars.color.q1,
+        borderColor: vars.color.q1,
+        animation: `${checkPop} 0.32s ${easeOutExpo}`,
+      },
+      '&[data-done="true"]::after': {
+        content: '""',
+        position: "absolute",
+        inset: "-2px",
+        borderRadius: vars.radius.full,
+        border: `2px solid ${vars.color.q1}`,
+        pointerEvents: "none",
+        animation: `${ringBurst} 0.42s ${easeOutExpo} forwards`,
+      },
     },
   },
   Q2: {
@@ -133,8 +169,20 @@ export const checkCircle = styleVariants({
     selectors: {
       "&:hover": { backgroundColor: vars.color.q2Soft },
       "&:active": { transform: "scale(0.86)" },
-      '&[data-done="true"]': { backgroundColor: vars.color.q2, borderColor: vars.color.q2, animation: `${checkPop} 0.32s ${easeOutExpo}` },
-      '&[data-done="true"]::after': { content: '""', position: "absolute", inset: "-2px", borderRadius: vars.radius.full, border: `2px solid ${vars.color.q2}`, pointerEvents: "none", animation: `${ringBurst} 0.42s ${easeOutExpo} forwards` },
+      '&[data-done="true"]': {
+        backgroundColor: vars.color.q2,
+        borderColor: vars.color.q2,
+        animation: `${checkPop} 0.32s ${easeOutExpo}`,
+      },
+      '&[data-done="true"]::after': {
+        content: '""',
+        position: "absolute",
+        inset: "-2px",
+        borderRadius: vars.radius.full,
+        border: `2px solid ${vars.color.q2}`,
+        pointerEvents: "none",
+        animation: `${ringBurst} 0.42s ${easeOutExpo} forwards`,
+      },
     },
   },
   Q3: {
@@ -143,8 +191,20 @@ export const checkCircle = styleVariants({
     selectors: {
       "&:hover": { backgroundColor: vars.color.q3Soft },
       "&:active": { transform: "scale(0.86)" },
-      '&[data-done="true"]': { backgroundColor: vars.color.q3, borderColor: vars.color.q3, animation: `${checkPop} 0.32s ${easeOutExpo}` },
-      '&[data-done="true"]::after': { content: '""', position: "absolute", inset: "-2px", borderRadius: vars.radius.full, border: `2px solid ${vars.color.q3}`, pointerEvents: "none", animation: `${ringBurst} 0.42s ${easeOutExpo} forwards` },
+      '&[data-done="true"]': {
+        backgroundColor: vars.color.q3,
+        borderColor: vars.color.q3,
+        animation: `${checkPop} 0.32s ${easeOutExpo}`,
+      },
+      '&[data-done="true"]::after': {
+        content: '""',
+        position: "absolute",
+        inset: "-2px",
+        borderRadius: vars.radius.full,
+        border: `2px solid ${vars.color.q3}`,
+        pointerEvents: "none",
+        animation: `${ringBurst} 0.42s ${easeOutExpo} forwards`,
+      },
     },
   },
   Q4: {
@@ -153,8 +213,20 @@ export const checkCircle = styleVariants({
     selectors: {
       "&:hover": { backgroundColor: vars.color.q4Soft },
       "&:active": { transform: "scale(0.86)" },
-      '&[data-done="true"]': { backgroundColor: vars.color.q4, borderColor: vars.color.q4, animation: `${checkPop} 0.32s ${easeOutExpo}` },
-      '&[data-done="true"]::after': { content: '""', position: "absolute", inset: "-2px", borderRadius: vars.radius.full, border: `2px solid ${vars.color.q4}`, pointerEvents: "none", animation: `${ringBurst} 0.42s ${easeOutExpo} forwards` },
+      '&[data-done="true"]': {
+        backgroundColor: vars.color.q4,
+        borderColor: vars.color.q4,
+        animation: `${checkPop} 0.32s ${easeOutExpo}`,
+      },
+      '&[data-done="true"]::after': {
+        content: '""',
+        position: "absolute",
+        inset: "-2px",
+        borderRadius: vars.radius.full,
+        border: `2px solid ${vars.color.q4}`,
+        pointerEvents: "none",
+        animation: `${ringBurst} 0.42s ${easeOutExpo} forwards`,
+      },
     },
   },
 });

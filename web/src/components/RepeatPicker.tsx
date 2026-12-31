@@ -22,7 +22,10 @@ export function formatRepeatRule(rule: RepeatRule | null | undefined): string | 
   if (days.length === 7) return "Daily";
   if (days.length === 5 && days.every((d, i) => d === i)) return "Weekdays";
   if (days.length === 2 && days[0] === 5 && days[1] === 6) return "Weekends";
-  return days.map((d) => WEEKDAYS[d]?.label ?? "").filter(Boolean).join(", ");
+  return days
+    .map((d) => WEEKDAYS[d]?.label ?? "")
+    .filter(Boolean)
+    .join(", ");
 }
 
 interface RepeatPickerProps {
