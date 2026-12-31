@@ -412,3 +412,54 @@ class PushSubscription(Base):
         default=lambda: dt.datetime.now(dt.UTC),
         server_default=func.now(),
     )
+
+
+class TimeTracker(Base):
+    __tablename__ = "time_trackers"
+    __table_args__ = (
+        CheckConstraint("visibility IN ('private', 'household')", name="ck_time_trackers_vis"),
+        UniqueConstraint("household_id", "id", name="uq_time_trackers_hh_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=_new_uuid7)
+    household_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("households.id", ondelete="CASCADE"), nullable=False
+    )
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    visibility: Mapped[str] = mapped_column(
+        Text, nullable=False, default="private", server_default="private"
+    )
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    colour: Mapped[str | None] = mapped_column(Text, nullable=True)
+    unit: Mapped[str] = mapped_column(Text, nullable=False, default="h", server_default="h")
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: dt.datetime.now(dt.UTC),
+        server_default=func.now(),
+    )
+
+
+class TimeEntry(Base):
+    __tablename__ = "time_entries"
+    __table_args__ = (
+        CheckConstraint("hours >= 0", name="ck_time_entries_hours_nonneg"),
+        UniqueConstraint(
+            "household_id", "tracker_id", "entry_date", name="uq_time_entries_hh_tracker_date"
+        ),
+        ForeignKeyConstraint(
+            ["household_id", "tracker_id"],
+            ["time_trackers.household_id", "time_trackers.id"],
+            ondelete="CASCADE",
+            name="fk_time_entries_hh_tracker",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=_new_uuid7)
+    household_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    tracker_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False)
+    entry_date: Mapped[dt.date] = mapped_column(Date, nullable=False)
+    hours: Mapped[decimal.Decimal] = mapped_column(Numeric, nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")

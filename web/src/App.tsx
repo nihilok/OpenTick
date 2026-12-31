@@ -8,6 +8,7 @@ import { HabitsView } from "./features/HabitsView";
 import { MatrixView } from "./features/MatrixView";
 import { SettingsView } from "./features/SettingsView";
 import { TasksView } from "./features/TasksView";
+import { TimeTrackersView } from "./features/TimeTrackersView";
 import {
   clearNativeReminderAuth,
   configureNativeReminderAuth,
@@ -114,6 +115,7 @@ export function App() {
       {activeTab === "matrix" && <MatrixView />}
       {activeTab === "calendar" && <CalendarView />}
       {activeTab === "habits" && <HabitsView />}
+      {activeTab === "time" && <TimeTrackersView />}
       {activeTab === "settings" && <SettingsView role={me.role} />}
     </AppShell>
   );

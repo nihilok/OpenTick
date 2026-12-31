@@ -301,3 +301,65 @@ class PushSubscriptionResponse(BaseModel):
     endpoint: str
     user_agent: str
     created_at: dt.datetime
+
+
+class TimeTrackerCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    visibility: Visibility = "private"
+    colour: str | None = None
+    unit: str = Field(default="h", min_length=1, max_length=16)
+
+
+class TimeTrackerUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    visibility: Visibility | None = None
+    colour: str | None = None
+    unit: str | None = Field(default=None, min_length=1, max_length=16)
+
+
+class TimeTrackerResponse(BaseModel):
+    id: uuid.UUID
+    household_id: uuid.UUID
+    owner_id: uuid.UUID
+    visibility: Visibility
+    name: str
+    colour: str | None
+    unit: str
+    month_total: float = 0.0
+    created_at: dt.datetime
+
+
+class TimeEntryUpsert(BaseModel):
+    hours: float = Field(ge=0)
+    note: str = ""
+
+
+class TimeEntryResponse(BaseModel):
+    id: uuid.UUID
+    household_id: uuid.UUID
+    tracker_id: uuid.UUID
+    entry_date: dt.date
+    hours: float
+    note: str
+
+
+class TimeEntryBulkRequest(BaseModel):
+    start_date: dt.date
+    end_date: dt.date
+    hours: float = Field(ge=0)
+    note: str = ""
+    skip_weekends: bool = True
+
+
+class TimeEntryBulkResponse(BaseModel):
+    updated_days: int
+
+
+class TimeEntryImportItem(BaseModel):
+    date: dt.date
+    hours: float = Field(ge=0)
+    note: str | None = None
+
+
+class TimeEntryImportResponse(BaseModel):
+    imported_count: int

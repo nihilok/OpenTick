@@ -459,6 +459,144 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/time-trackers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Time Trackers */
+        get: operations["list_time_trackers_time_trackers_get"];
+        put?: never;
+        /** Create Time Tracker */
+        post: operations["create_time_tracker_time_trackers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-trackers/{tracker_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Time Tracker */
+        delete: operations["delete_time_tracker_time_trackers__tracker_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Time Tracker */
+        patch: operations["update_time_tracker_time_trackers__tracker_id__patch"];
+        trace?: never;
+    };
+    "/time-trackers/{tracker_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Time Entries */
+        get: operations["list_time_entries_time_trackers__tracker_id__entries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-trackers/{tracker_id}/entries/{entry_date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Time Entry */
+        put: operations["upsert_time_entry_time_trackers__tracker_id__entries__entry_date__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-trackers/{tracker_id}/entries/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk Set Time Entries */
+        post: operations["bulk_set_time_entries_time_trackers__tracker_id__entries_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-trackers/{tracker_id}/entries/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Time Entries */
+        post: operations["import_time_entries_time_trackers__tracker_id__entries_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-trackers/{tracker_id}/export.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Time Entries Json */
+        get: operations["export_time_entries_json_time_trackers__tracker_id__export_json_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/time-trackers/{tracker_id}/export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Time Entries Xlsx */
+        get: operations["export_time_entries_xlsx_time_trackers__tracker_id__export_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1175,6 +1313,158 @@ export interface components {
             repeat_rule?: components["schemas"]["TaskRepeatRule"] | null;
             /** Tag Ids */
             tag_ids?: string[] | null;
+        };
+        /** TimeEntryBulkRequest */
+        TimeEntryBulkRequest: {
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Hours */
+            hours: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Skip Weekends
+             * @default true
+             */
+            skip_weekends: boolean;
+        };
+        /** TimeEntryBulkResponse */
+        TimeEntryBulkResponse: {
+            /** Updated Days */
+            updated_days: number;
+        };
+        /** TimeEntryImportItem */
+        TimeEntryImportItem: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Hours */
+            hours: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** TimeEntryImportResponse */
+        TimeEntryImportResponse: {
+            /** Imported Count */
+            imported_count: number;
+        };
+        /** TimeEntryResponse */
+        TimeEntryResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Household Id
+             * Format: uuid
+             */
+            household_id: string;
+            /**
+             * Tracker Id
+             * Format: uuid
+             */
+            tracker_id: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Hours */
+            hours: number;
+            /** Note */
+            note: string;
+        };
+        /** TimeEntryUpsert */
+        TimeEntryUpsert: {
+            /** Hours */
+            hours: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** TimeTrackerCreate */
+        TimeTrackerCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Visibility
+             * @default private
+             * @enum {string}
+             */
+            visibility: "private" | "household";
+            /** Colour */
+            colour?: string | null;
+            /**
+             * Unit
+             * @default h
+             */
+            unit: string;
+        };
+        /** TimeTrackerResponse */
+        TimeTrackerResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Household Id
+             * Format: uuid
+             */
+            household_id: string;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /**
+             * Visibility
+             * @enum {string}
+             */
+            visibility: "private" | "household";
+            /** Name */
+            name: string;
+            /** Colour */
+            colour: string | null;
+            /** Unit */
+            unit: string;
+            /**
+             * Month Total
+             * @default 0
+             */
+            month_total: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** TimeTrackerUpdate */
+        TimeTrackerUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Visibility */
+            visibility?: ("private" | "household") | null;
+            /** Colour */
+            colour?: string | null;
+            /** Unit */
+            unit?: string | null;
         };
         /** UserResponse */
         UserResponse: {
@@ -2372,6 +2662,360 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PushActionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_time_trackers_time_trackers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeTrackerResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_time_tracker_time_trackers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeTrackerCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeTrackerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_time_tracker_time_trackers__tracker_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_time_tracker_time_trackers__tracker_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeTrackerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeTrackerResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_time_entries_time_trackers__tracker_id__entries_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_time_entry_time_trackers__tracker_id__entries__entry_date__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+                entry_date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeEntryUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryResponse"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_set_time_entries_time_trackers__tracker_id__entries_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeEntryBulkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryBulkResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_time_entries_time_trackers__tracker_id__entries_import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeEntryImportItem"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_time_entries_json_time_trackers__tracker_id__export_json_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_time_entries_xlsx_time_trackers__tracker_id__export_xlsx_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                label?: string | null;
+            };
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                tracker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -208,10 +208,158 @@ export const mobileTab = style({
   fontWeight: 500,
   padding: "6px 10px",
   cursor: "pointer",
+  flex: 1,
+  minWidth: 0,
   selectors: {
     '&[data-active="true"]': {
       color: vars.color.accent,
       fontWeight: 600,
     },
   },
+});
+
+export const moreBackdrop = style({
+  position: "fixed",
+  inset: 0,
+  backgroundColor: "rgba(0, 0, 0, 0.35)",
+  zIndex: 60,
+  display: "flex",
+  alignItems: "flex-end",
+  justifyContent: "center",
+});
+
+export const moreSheet = style({
+  width: "100%",
+  maxWidth: "480px",
+  backgroundColor: vars.color.surface,
+  borderTopLeftRadius: "18px",
+  borderTopRightRadius: "18px",
+  border: `1px solid ${vars.color.border}`,
+  borderBottom: "none",
+  padding: `${vars.space.md} ${vars.space.md} calc(${vars.space.lg} + env(safe-area-inset-bottom, 0px))`,
+  boxShadow: "0 -12px 32px rgba(0, 0, 0, 0.18)",
+  display: "flex",
+  flexDirection: "column",
+  gap: vars.space.sm,
+});
+
+export const moreHandle = style({
+  width: "36px",
+  height: "4px",
+  borderRadius: vars.radius.full,
+  backgroundColor: vars.color.borderStrong,
+  margin: "0 auto 4px",
+});
+
+export const moreHeader = style({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: vars.space.sm,
+  paddingBottom: vars.space.xs,
+  borderBottom: `1px solid ${vars.color.border}`,
+});
+
+export const moreTitle = style({
+  margin: 0,
+  fontSize: "14px",
+  fontWeight: 700,
+});
+
+export const moreLinkBtn = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "5px",
+  border: `1px solid ${vars.color.border}`,
+  backgroundColor: vars.color.surfaceMuted,
+  color: vars.color.text,
+  borderRadius: vars.radius.md,
+  padding: "5px 10px",
+  fontSize: "12px",
+  fontWeight: 500,
+  cursor: "pointer",
+});
+
+export const moreGrid = style({
+  display: "grid",
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  gap: vars.space.sm,
+});
+
+export const moreNavBtn = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space.sm,
+  padding: `${vars.space.md} ${vars.space.md}`,
+  borderRadius: vars.radius.md,
+  border: `1px solid ${vars.color.border}`,
+  backgroundColor: vars.color.bg,
+  color: vars.color.text,
+  fontSize: "13px",
+  fontWeight: 500,
+  cursor: "pointer",
+  textAlign: "left",
+  selectors: {
+    "&:hover": {
+      backgroundColor: vars.color.surfaceHover,
+    },
+    '&[data-active="true"]': {
+      borderColor: vars.color.accent,
+      backgroundColor: vars.color.accentSoft,
+      color: vars.color.accent,
+      fontWeight: 600,
+    },
+  },
+});
+
+export const customRow = style({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: vars.space.sm,
+  padding: "8px 10px",
+  borderRadius: vars.radius.md,
+  border: `1px solid ${vars.color.border}`,
+  backgroundColor: vars.color.bg,
+});
+
+export const customLabel = style({
+  display: "flex",
+  alignItems: "center",
+  gap: vars.space.sm,
+  fontSize: "13px",
+  fontWeight: 500,
+  flex: 1,
+  minWidth: 0,
+  cursor: "pointer",
+});
+
+export const customOrderBtns = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "2px",
+});
+
+export const customOrderBtn = style({
+  display: "inline-grid",
+  placeItems: "center",
+  width: "26px",
+  height: "26px",
+  borderRadius: vars.radius.sm,
+  border: `1px solid ${vars.color.border}`,
+  backgroundColor: vars.color.surface,
+  color: vars.color.textMuted,
+  cursor: "pointer",
+  selectors: {
+    "&:disabled": {
+      opacity: 0.35,
+      cursor: "not-allowed",
+    },
+  },
+});
+
+export const customHint = style({
+  margin: 0,
+  fontSize: "12px",
+  color: vars.color.textMuted,
 });

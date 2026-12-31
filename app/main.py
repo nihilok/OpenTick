@@ -15,6 +15,7 @@ from app.routers import (
     push,
     tags,
     tasks,
+    time_trackers,
 )
 
 
@@ -42,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(imports.router)
     app.include_router(integrations.router)
     app.include_router(push.router)
+    app.include_router(time_trackers.router)
     # NOTE: POST /auth/register is intentionally NOT mounted when ALLOW_PUBLIC_SIGNUP=false.
     return app
 
