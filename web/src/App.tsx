@@ -4,6 +4,7 @@ import { API_BASE_URL, api, getStoredToken, setStoredToken } from "./api/client"
 import { AppShell, type NavTab } from "./components/AppShell";
 import { AuthView } from "./features/AuthView";
 import { CalendarView } from "./features/CalendarView";
+import { FocusView } from "./features/FocusView";
 import { HabitsView } from "./features/HabitsView";
 import { MatrixView } from "./features/MatrixView";
 import { SettingsView } from "./features/SettingsView";
@@ -116,6 +117,7 @@ export function App() {
       {activeTab === "calendar" && <CalendarView />}
       {activeTab === "habits" && <HabitsView />}
       {activeTab === "time" && <TimeTrackersView />}
+      {activeTab === "focus" && <FocusView />}
       {activeTab === "settings" && <SettingsView role={me.role} />}
     </AppShell>
   );

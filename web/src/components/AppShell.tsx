@@ -12,6 +12,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sun,
+  Timer,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -20,7 +21,7 @@ import type { AuthMeResponse } from "../api/client";
 import { isSoundEnabled, setSoundEnabled } from "../theme/sound";
 import * as s from "./AppShell.css";
 
-export type NavTab = "tasks" | "matrix" | "calendar" | "habits" | "time" | "settings";
+export type NavTab = "tasks" | "matrix" | "calendar" | "habits" | "time" | "focus" | "settings";
 
 interface AppShellProps {
   activeTab: NavTab;
@@ -38,6 +39,7 @@ const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: typeof C
   { id: "calendar", label: "Calendar", shortLabel: "Calendar", icon: CalendarDays },
   { id: "habits", label: "Habits", shortLabel: "Habits", icon: Flame },
   { id: "time", label: "Time Trackers", shortLabel: "Time", icon: Clock },
+  { id: "focus", label: "Focus Timer", shortLabel: "Focus", icon: Timer },
   { id: "settings", label: "Sync & Import", shortLabel: "Sync", icon: Settings },
 ];
 
