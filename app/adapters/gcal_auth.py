@@ -153,13 +153,12 @@ def load_or_refresh_gcal_tokens(
     else:
         refreshed = refresh_fn(refresh_token)
 
+    raw_expires = refreshed.get("expires_at")
     save_gcal_tokens(
         token_path,
         access_token=str(refreshed["access_token"]),
         refresh_token=str(refreshed["refresh_token"]) if refreshed.get("refresh_token") else None,
-        expires_at=float(refreshed["expires_at"])
-        if isinstance(refreshed.get("expires_at"), (int, float))
-        else None,
+        expires_at=float(raw_expires) if isinstance(raw_expires, (int, float)) else None,
     )
     return refreshed
 

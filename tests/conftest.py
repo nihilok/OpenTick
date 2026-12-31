@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,8 +20,8 @@ def db_engine() -> Generator[Engine]:
     )
 
     @event.listens_for(engine, "connect")
-    def _enable_sqlite_fks(dbapi_conn: object, _connection_record: object) -> None:
-        cursor = dbapi_conn.cursor()  # type: ignore[attr-defined]
+    def _enable_sqlite_fks(dbapi_conn: Any, _connection_record: object) -> None:
+        cursor = dbapi_conn.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
 

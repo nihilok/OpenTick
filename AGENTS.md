@@ -31,6 +31,6 @@ Source of truth for architecture and contracts: [docs/BACKEND_PRD.md](docs/BACKE
 ## Verification Gate
 Run after every change/phase:
 ```bash
-uv run ruff check . && uv run ruff format --check . && uv run mypy app tests && uv run pytest
+uv run ruff check . && uv run ruff format --check . && uv run ty check app tests && uv run pytest
 ```
 Keep the pytest suite 100% offline (no external network calls).

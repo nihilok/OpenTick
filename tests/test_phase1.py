@@ -1,6 +1,7 @@
 import datetime as dt
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
@@ -171,10 +172,10 @@ def test_household_members_scoped(client: TestClient, db_session: Session) -> No
     assert emails == {"a@example.com", "spouse@example.com"}
 
 
-def test_cli_seed_commands(db_session: Session, monkeypatch: object) -> None:
+def test_cli_seed_commands(db_session: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     bind = db_session.get_bind()
     factory = sessionmaker(bind=bind, autoflush=False, expire_on_commit=False)
-    monkeypatch.setattr(cli_module, "get_session_factory", lambda: factory)  # type: ignore[attr-defined]
+    monkeypatch.setattr(cli_module, "get_session_factory", lambda: factory)
 
     hh_res = runner.invoke(cli_module.cli, ["create-household", "--name", "CLI Home"])
     assert hh_res.exit_code == 0, hh_res.output
