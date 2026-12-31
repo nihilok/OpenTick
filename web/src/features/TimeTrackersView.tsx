@@ -375,10 +375,20 @@ function TrackerDetail({
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (!Array.isArray(parsed)) throw new Error("Expected JSON array");
+      const rawItems = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === "object" && Array.isArray(parsed.entries)
+          ? parsed.entries
+          : null;
+      if (!rawItems) throw new Error("Expected JSON array or { entries: [...] }");
+      const normalized = rawItems.map((item: Record<string, unknown>) => ({
+        date: String(item.date ?? ""),
+        hours: Number(item.hours ?? 0),
+        note: typeof item.note === "string" ? item.note : undefined,
+      }));
       const { data, error } = await api.POST("/time-trackers/{tracker_id}/entries/import", {
         params: { path: { tracker_id: tracker.id } },
-        body: parsed,
+        body: normalized,
       });
       if (error) throw error;
       setFeedback(`Imported ${data?.imported_count ?? 0} entries.`);
