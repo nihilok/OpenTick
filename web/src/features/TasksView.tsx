@@ -20,6 +20,7 @@ import {
 } from "react";
 import { api, type TaskStatus, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ListManagerModal } from "../components/ListManagerModal";
 import { formatRepeatRule } from "../components/RepeatPicker";
 import { TaskCreateSheet } from "../components/TaskCreateSheet";
@@ -66,6 +67,9 @@ export function TasksView() {
     null,
   );
   const [listManagerOpen, setListManagerOpen] = useState(false);
+  const [pendingDeleteTask, setPendingDeleteTask] = useState<
+    components["schemas"]["TaskResponse"] | null
+  >(null);
 
   const [dueDateOverride, setDueDateOverride] = useState<string | null>(null);
   const [dueTimeOverride, setDueTimeOverride] = useState<string | null>(null);
@@ -642,7 +646,7 @@ export function TasksView() {
                   type="button"
                   className={s.delBtn}
                   aria-label="Delete task"
-                  onClick={() => deleteTask.mutate(task.id)}
+                  onClick={() => setPendingDeleteTask(task)}
                 >
                   <Trash2 size={15} />
                 </button>
@@ -660,6 +664,20 @@ export function TasksView() {
           onListDeleted={(deletedId) => {
             if (selectedListId === deletedId) setSelectedListId(null);
             if (listOverride === deletedId) setListOverride(undefined);
+          }}
+        />
+      )}
+
+      {pendingDeleteTask && (
+        <ConfirmDialog
+          title="Delete task?"
+          message={`"${pendingDeleteTask.title}" will be permanently deleted${pendingDeleteTask.visibility === "household" ? " (including from Skylight)" : ""}.`}
+          isPending={deleteTask.isPending}
+          onCancel={() => setPendingDeleteTask(null)}
+          onConfirm={() => {
+            const id = pendingDeleteTask.id;
+            setPendingDeleteTask(null);
+            deleteTask.mutate(id);
           }}
         />
       )}

@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bell, Lock, Plus, Trash2, Users, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, type HabitResponse, type Visibility } from "../api/client";
+import { ConfirmDialog } from "./ConfirmDialog";
 import * as s from "./TaskEditorModal.css";
 import * as ui from "./ui.css";
 
@@ -26,6 +27,7 @@ export function HabitEditorModal({ habit, onClose }: HabitEditorModalProps) {
   const [visibility, setVisibility] = useState<Visibility>(habit.visibility);
   const [reminderTimes, setReminderTimes] = useState<string[]>(() => getHabitReminderTimes(habit));
   const [newTime, setNewTime] = useState("08:00");
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -209,7 +211,7 @@ export function HabitEditorModal({ habit, onClose }: HabitEditorModalProps) {
           <button
             type="button"
             className={s.deleteBtn}
-            onClick={() => deleteHabit.mutate()}
+            onClick={() => setConfirmDelete(true)}
             disabled={deleteHabit.isPending}
           >
             <Trash2 size={14} />
@@ -229,6 +231,16 @@ export function HabitEditorModal({ habit, onClose }: HabitEditorModalProps) {
           </div>
         </div>
       </form>
+
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Delete habit?"
+          message={`"${habit.name}" and its entire streak and check-in history will be permanently deleted.`}
+          isPending={deleteHabit.isPending}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => deleteHabit.mutate()}
+        />
+      )}
     </div>
   );
 }

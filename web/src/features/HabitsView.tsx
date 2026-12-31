@@ -22,6 +22,7 @@ import {
   todayIsoDate,
   type Visibility,
 } from "../api/client";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { getHabitReminderTimes, HabitEditorModal } from "../components/HabitEditorModal";
 import * as ui from "../components/ui.css";
 import { playHabitCompleteSound } from "../theme/sound";
@@ -57,6 +58,7 @@ function HabitCard({
   const today = todayIsoDate();
   const [expanded, setExpanded] = useState(false);
   const [justPulsed, setJustPulsed] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const reminderTimes = getHabitReminderTimes(habit);
 
   const todayEntry = stats?.heatmap.find((entry) => entry.date === today);
@@ -222,13 +224,23 @@ function HabitCard({
           <button
             type="button"
             className={s.delBtn}
-            onClick={() => deleteHabit.mutate()}
+            onClick={() => setConfirmDelete(true)}
             aria-label={`Delete ${habit.name}`}
           >
             <Trash2 size={13} />
           </button>
         </div>
       </div>
+
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Delete habit?"
+          message={`"${habit.name}" and its entire streak and check-in history will be permanently deleted.`}
+          isPending={deleteHabit.isPending}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => deleteHabit.mutate()}
+        />
+      )}
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { API_BASE_URL, api, getStoredToken, todayIsoDate, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import * as ui from "../components/ui.css";
 import * as s from "./TimeTrackersView.css";
 
@@ -261,6 +262,7 @@ function TrackerDetail({
   const [bulkNote, setBulkNote] = useState("");
   const [skipWeekends, setSkipWeekends] = useState(true);
   const [feedback, setFeedback] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const rangeStart = shiftIso(today, -30);
@@ -436,11 +438,7 @@ function TrackerDetail({
           type="button"
           className={ui.pill}
           style={{ color: "#b83b32" }}
-          onClick={() => {
-            if (confirm(`Delete "${tracker.name}" and all its entries?`)) {
-              deleteTracker.mutate();
-            }
-          }}
+          onClick={() => setConfirmDelete(true)}
         >
           <Trash2 size={13} /> Delete
         </button>
@@ -633,6 +631,16 @@ function TrackerDetail({
           )}
         </div>
       </section>
+
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Delete time tracker?"
+          message={`"${tracker.name}" and all logged entries will be permanently deleted.`}
+          isPending={deleteTracker.isPending}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => deleteTracker.mutate()}
+        />
+      )}
     </div>
   );
 }

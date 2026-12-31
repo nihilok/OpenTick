@@ -3,6 +3,7 @@ import { Flag, Lock, Trash2, Users, X } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { RepeatPicker, type RepeatRule } from "./RepeatPicker";
 import * as s from "./TaskEditorModal.css";
 import * as ui from "./ui.css";
@@ -38,6 +39,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
   const [listId, setListId] = useState(task.list_id ?? "");
   const [assigneeId, setAssigneeId] = useState(task.assignee_id ?? "");
   const [visibility, setVisibility] = useState<Visibility>(task.visibility);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -269,7 +271,7 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
           <button
             type="button"
             className={s.deleteBtn}
-            onClick={() => deleteTask.mutate()}
+            onClick={() => setConfirmDelete(true)}
             disabled={deleteTask.isPending}
           >
             <Trash2 size={14} />
@@ -289,6 +291,16 @@ export function TaskEditorModal({ task, onClose }: TaskEditorModalProps) {
           </div>
         </div>
       </form>
+
+      {confirmDelete && (
+        <ConfirmDialog
+          title="Delete task?"
+          message={`"${task.title}" will be permanently deleted${task.visibility === "household" ? " (including from Skylight)" : ""}.`}
+          isPending={deleteTask.isPending}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => deleteTask.mutate()}
+        />
+      )}
     </div>
   );
 }
