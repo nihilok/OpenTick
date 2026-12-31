@@ -2,6 +2,7 @@ import datetime as dt
 import os
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -84,10 +85,50 @@ class GoogleCalendarAdapter:
             raise BoardAuthError(f"Google Calendar auth rejected (HTTP {resp.status_code})")
         return resp
 
-    def list_events(self, *, after: str, before: str) -> list[dict[str, Any]]:
-        """List events from Google Calendar within ``[after, before]`` (YYYY-MM-DD)."""
+    def list_calendars(self) -> list[dict[str, Any]]:
+        """List all Google Calendars accessible by the authorized account."""
         headers = self._auth_headers()
-        url = f"{GCAL_API_BASE}/calendars/{self.calendar_id}/events"
+        url = f"{GCAL_API_BASE}/users/me/calendarList"
+        params = {"maxResults": "250"}
+        if self._http_client is not None:
+            resp = self._http_client.get(url, headers=headers, params=params)
+        else:
+            with httpx.Client(timeout=30.0) as client:
+                resp = client.get(url, headers=headers, params=params)
+        if resp.status_code in {401, 403}:
+            raise BoardAuthError(f"Google Calendar auth rejected (HTTP {resp.status_code})")
+        resp.raise_for_status()
+        items = resp.json().get("items", [])
+        calendars: list[dict[str, Any]] = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            cal_id = str(item.get("id", "")).strip()
+            if not cal_id:
+                continue
+            calendars.append(
+                {
+                    "id": cal_id,
+                    "summary": str(item.get("summaryOverride") or item.get("summary") or cal_id),
+                    "background_color": str(item.get("backgroundColor") or ""),
+                    "primary": bool(item.get("primary", False)),
+                }
+            )
+        calendars.sort(key=lambda c: (not c["primary"], c["summary"].lower()))
+        return calendars
+
+    def list_events(
+        self,
+        *,
+        after: str,
+        before: str,
+        calendar_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List events from Google Calendar within ``[after, before]`` (YYYY-MM-DD)."""
+        target_id = (calendar_id or self.calendar_id).strip() or "primary"
+        encoded_id = quote(target_id, safe="")
+        headers = self._auth_headers()
+        url = f"{GCAL_API_BASE}/calendars/{encoded_id}/events"
         params = {
             "singleEvents": "true",
             "orderBy": "startTime",
@@ -102,6 +143,8 @@ class GoogleCalendarAdapter:
                 resp = client.get(url, headers=headers, params=params)
         if resp.status_code in {401, 403}:
             raise BoardAuthError(f"Google Calendar auth rejected (HTTP {resp.status_code})")
+        if resp.status_code == 404:
+            return []
         resp.raise_for_status()
         items = resp.json().get("items", [])
         events: list[dict[str, Any]] = []
@@ -127,6 +170,7 @@ class GoogleCalendarAdapter:
                     "end": end_val,
                     "all_day": all_day,
                     "html_link": str(item.get("htmlLink") or ""),
+                    "calendar_id": target_id,
                 }
             )
         return events

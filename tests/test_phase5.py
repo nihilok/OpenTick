@@ -541,3 +541,180 @@ def test_gcal_push_tasks_gated_by_default_and_list_events(
     assert events[0]["all_day"] is True
     assert events[0]["location"] == "Museum"
     assert events[1]["all_day"] is False
+
+
+def test_gcal_list_calendars_and_url_encoded_calendar_id(tmp_path: Any, monkeypatch: Any) -> None:
+    import httpx
+
+    from app.adapters.gcal_auth import save_gcal_tokens
+    from app.adapters.google_calendar import GoogleCalendarAdapter
+
+    token_file = tmp_path / "gcal.json"
+    save_gcal_tokens(token_file, access_token="tok", refresh_token="r", expires_at=9999999999.0)
+    monkeypatch.setenv("GCAL_CLIENT_ID", "cid")
+    monkeypatch.setenv("GCAL_CLIENT_SECRET", "csec")
+
+    urls_seen: list[str] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        urls_seen.append(str(req.url))
+        if req.url.path.endswith("/users/me/calendarList"):
+            return httpx.Response(
+                200,
+                json={
+                    "items": [
+                        {
+                            "id": "family@group.calendar.google.com",
+                            "summary": "Family",
+                            "backgroundColor": "#9fc6e7",
+                        },
+                        {
+                            "id": "user@example.com",
+                            "summary": "Personal",
+                            "backgroundColor": "#16a765",
+                            "primary": True,
+                        },
+                    ]
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "items": [
+                    {
+                        "id": "fam-1",
+                        "summary": "Soccer practice",
+                        "start": {"dateTime": "2026-12-30T17:00:00Z"},
+                        "end": {"dateTime": "2026-12-30T18:00:00Z"},
+                    }
+                ]
+            },
+        )
+
+    adapter = GoogleCalendarAdapter(
+        token_path=token_file,
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    calendars = adapter.list_calendars()
+    assert [c["id"] for c in calendars] == [
+        "user@example.com",
+        "family@group.calendar.google.com",
+    ]
+    assert calendars[0]["primary"] is True
+    assert calendars[1]["background_color"] == "#9fc6e7"
+
+    events = adapter.list_events(
+        after="2026-12-28",
+        before="2027-01-11",
+        calendar_id="family@group.calendar.google.com",
+    )
+    assert events[0]["calendar_id"] == "family@group.calendar.google.com"
+    assert "family%40group.calendar.google.com/events" in urls_seen[1]
+
+
+def test_calendar_selection_endpoints_merge_multiple_calendars(
+    client: Any, db_session: Session, monkeypatch: Any
+) -> None:
+    from app.adapters.google_calendar import GoogleCalendarAdapter
+    from app.models import HouseholdMember
+    from app.security import hash_password
+
+    hh = Household(name="Cal Select Home")
+    user = User(
+        email="cal@example.com",
+        display_name="Cal",
+        password_hash=hash_password("pw123456"),
+    )
+    db_session.add_all([hh, user])
+    db_session.flush()
+    db_session.add(HouseholdMember(household_id=hh.id, user_id=user.id, role="owner"))
+    db_session.add(
+        IntegrationConnection(
+            household_id=hh.id,
+            provider="google_calendar",
+            secret_ref="GCAL_CLIENT_ID",
+            config_json={"calendar_id": "primary"},
+            enabled=True,
+            auth_state="ok",
+        )
+    )
+    db_session.commit()
+
+    def fake_list_calendars(self: GoogleCalendarAdapter) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": "me@example.com",
+                "summary": "Personal",
+                "background_color": "#16a765",
+                "primary": True,
+            },
+            {
+                "id": "family@group.calendar.google.com",
+                "summary": "Family",
+                "background_color": "#9fc6e7",
+                "primary": False,
+            },
+        ]
+
+    def fake_list_events(
+        self: GoogleCalendarAdapter,
+        *,
+        after: str,
+        before: str,
+        calendar_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        if calendar_id in {"primary", "me@example.com"}:
+            return [
+                {
+                    "id": "p1",
+                    "summary": "Standup",
+                    "start": "2026-12-30T09:00:00Z",
+                    "end": "2026-12-30T09:15:00Z",
+                    "all_day": False,
+                    "calendar_id": calendar_id,
+                }
+            ]
+        return [
+            {
+                "id": "f1",
+                "summary": "Family dinner",
+                "start": "2026-12-30T18:00:00Z",
+                "end": "2026-12-30T19:00:00Z",
+                "all_day": False,
+                "calendar_id": calendar_id or "",
+            }
+        ]
+
+    monkeypatch.setattr(GoogleCalendarAdapter, "list_calendars", fake_list_calendars)
+    monkeypatch.setattr(GoogleCalendarAdapter, "list_events", fake_list_events)
+
+    login = client.post("/auth/login", json={"email": "cal@example.com", "password": "pw123456"})
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    r_cals = client.get("/calendar/calendars", headers=headers)
+    assert r_cals.status_code == 200
+    assert [(c["id"], c["selected"]) for c in r_cals.json()] == [
+        ("me@example.com", True),
+        ("family@group.calendar.google.com", False),
+    ]
+
+    r_put = client.put(
+        "/calendar/calendars",
+        headers=headers,
+        json={"calendar_ids": ["me@example.com", "family@group.calendar.google.com"]},
+    )
+    assert r_put.status_code == 200
+    assert r_put.json()["calendar_ids"] == [
+        "me@example.com",
+        "family@group.calendar.google.com",
+    ]
+
+    r_events = client.get(
+        "/calendar/events?after=2026-12-29&before=2026-12-31",
+        headers=headers,
+    )
+    assert r_events.status_code == 200
+    body = r_events.json()
+    assert [e["id"] for e in body] == ["p1", "f1"]
+    assert body[1]["calendar_name"] == "Family"
+    assert body[1]["calendar_color"] == "#9fc6e7"

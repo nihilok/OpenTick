@@ -209,6 +209,253 @@ export const moreLabel = style({
   paddingLeft: "4px",
 });
 
+export const taskPill = style({
+  display: "flex",
+  alignItems: "center",
+  gap: "5px",
+  width: "100%",
+  padding: "2px 6px",
+  borderRadius: "4px",
+  border: `1px solid ${vars.color.borderStrong}`,
+  backgroundColor: vars.color.surface,
+  color: vars.color.text,
+  fontSize: "11px",
+  fontWeight: 500,
+  textAlign: "left",
+  cursor: "pointer",
+  overflow: "hidden",
+  selectors: {
+    "&:hover": {
+      backgroundColor: vars.color.surfaceHover,
+      borderColor: vars.color.accent,
+    },
+  },
+});
+
+export const taskPillCheck = style({
+  width: "12px",
+  height: "12px",
+  borderRadius: vars.radius.full,
+  border: `1.5px solid ${vars.color.textSubtle}`,
+  flexShrink: 0,
+  backgroundColor: "transparent",
+  padding: 0,
+  cursor: "pointer",
+  selectors: {
+    "&:hover": {
+      backgroundColor: vars.color.accentSoft,
+      borderColor: vars.color.accent,
+    },
+    '&[data-q="Q1"]': { borderColor: vars.color.q1 },
+    '&[data-q="Q2"]': { borderColor: vars.color.q2 },
+    '&[data-q="Q3"]': { borderColor: vars.color.q3 },
+    '&[data-q="Q4"]': { borderColor: vars.color.q4 },
+  },
+});
+
+export const taskPillTime = style({
+  fontSize: "10px",
+  fontWeight: 600,
+  color: vars.color.textMuted,
+  fontVariantNumeric: "tabular-nums",
+  flexShrink: 0,
+});
+
+export const taskPillTitle = style({
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  minWidth: 0,
+  flex: 1,
+});
+
+export const taskCheckBtn = style({
+  display: "inline-grid",
+  placeItems: "center",
+  width: "18px",
+  height: "18px",
+  borderRadius: vars.radius.full,
+  border: `1.5px solid ${vars.color.textSubtle}`,
+  backgroundColor: "transparent",
+  color: "transparent",
+  flexShrink: 0,
+  padding: 0,
+  cursor: "pointer",
+  transition: "background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease",
+  selectors: {
+    "&:hover": {
+      backgroundColor: vars.color.accentSoft,
+      borderColor: vars.color.accent,
+      color: vars.color.accent,
+    },
+    '&[data-q="Q1"]': { borderColor: vars.color.q1 },
+    '&[data-q="Q2"]': { borderColor: vars.color.q2 },
+    '&[data-q="Q3"]': { borderColor: vars.color.q3 },
+    '&[data-q="Q4"]': { borderColor: vars.color.q4 },
+  },
+});
+
+export const taskTimeBadge = style({
+  fontSize: "11px",
+  fontWeight: 600,
+  color: vars.color.accent,
+  backgroundColor: vars.color.accentSoft,
+  padding: "2px 8px",
+  borderRadius: vars.radius.full,
+  whiteSpace: "nowrap",
+  fontVariantNumeric: "tabular-nums",
+});
+
+export const taskRowBtn = style({
+  display: "flex",
+  flexDirection: "column",
+  gap: "3px",
+  minWidth: 0,
+  flex: 1,
+  border: "none",
+  backgroundColor: "transparent",
+  padding: 0,
+  textAlign: "left",
+  cursor: "pointer",
+});
+
+export const priorityTag = style({
+  fontSize: "10px",
+  fontWeight: 700,
+  padding: "1px 5px",
+  borderRadius: "4px",
+  selectors: {
+    '&[data-q="Q1"]': { color: vars.color.q1, backgroundColor: vars.color.q1Soft },
+    '&[data-q="Q2"]': { color: vars.color.q2, backgroundColor: vars.color.q2Soft },
+    '&[data-q="Q3"]': { color: vars.color.q3, backgroundColor: vars.color.q3Soft },
+    '&[data-q="Q4"]': { color: vars.color.q4, backgroundColor: vars.color.q4Soft },
+  },
+});
+
+export const errorBanner = style({
+  padding: `${vars.space.sm} ${vars.space.md}`,
+  marginBottom: vars.space.md,
+  borderRadius: vars.radius.md,
+  backgroundColor: vars.color.dangerSoft,
+  color: vars.color.danger,
+  fontSize: "13px",
+});
+
+export const pickerWrap = style({
+  position: "relative",
+});
+
+export const pickerBtn = style({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: "6px",
+  height: "30px",
+  padding: "0 10px",
+  borderRadius: vars.radius.md,
+  border: `1px solid ${vars.color.border}`,
+  backgroundColor: vars.color.surface,
+  color: vars.color.textMuted,
+  fontSize: "12px",
+  fontWeight: 500,
+  cursor: "pointer",
+  selectors: {
+    "&:hover": {
+      backgroundColor: vars.color.surfaceHover,
+      color: vars.color.text,
+    },
+    '&[data-open="true"]': {
+      borderColor: vars.color.accent,
+      color: vars.color.text,
+    },
+  },
+});
+
+export const pickerPopover = style({
+  position: "absolute",
+  top: "calc(100% + 6px)",
+  right: 0,
+  zIndex: 40,
+  minWidth: "240px",
+  maxWidth: "300px",
+  padding: vars.space.sm,
+  borderRadius: vars.radius.lg,
+  backgroundColor: vars.color.surface,
+  border: `1px solid ${vars.color.borderStrong}`,
+  boxShadow: "0 12px 30px rgba(0, 0, 0, 0.14)",
+  display: "flex",
+  flexDirection: "column",
+  gap: "4px",
+});
+
+export const pickerHeading = style({
+  padding: "4px 6px 6px",
+  fontSize: "11px",
+  fontWeight: 700,
+  textTransform: "uppercase",
+  letterSpacing: "0.04em",
+  color: vars.color.textSubtle,
+  borderBottom: `1px solid ${vars.color.border}`,
+  marginBottom: "2px",
+});
+
+export const pickerItem = style({
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  padding: "6px",
+  borderRadius: vars.radius.sm,
+  fontSize: "13px",
+  color: vars.color.text,
+  cursor: "pointer",
+  selectors: {
+    "&:hover": {
+      backgroundColor: vars.color.surfaceHover,
+    },
+  },
+});
+
+export const pickerDot = style({
+  width: "9px",
+  height: "9px",
+  borderRadius: vars.radius.full,
+  flexShrink: 0,
+  backgroundColor: vars.color.q2,
+});
+
+export const pickerLabel = style({
+  flex: 1,
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+});
+
+export const pickerBadge = style({
+  fontSize: "10px",
+  fontWeight: 600,
+  color: vars.color.textSubtle,
+  backgroundColor: vars.color.surfaceMuted,
+  padding: "1px 5px",
+  borderRadius: "4px",
+});
+
+export const pickerHint = style({
+  padding: "6px",
+  fontSize: "12px",
+  lineHeight: 1.4,
+  color: vars.color.textMuted,
+});
+
+export const calDot = style({
+  display: "inline-block",
+  width: "6px",
+  height: "6px",
+  borderRadius: vars.radius.full,
+  marginRight: "5px",
+  verticalAlign: "1px",
+  flexShrink: 0,
+});
+
 export const weekGrid = style({
   display: "grid",
   gridTemplateColumns: "repeat(7, minmax(0, 1fr))",

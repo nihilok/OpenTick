@@ -1093,6 +1093,128 @@
         }
       }
     },
+    "/calendar/calendars": {
+      "get": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "List Calendars",
+        "operationId": "list_calendars_calendar_calendars_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarInfoResponse"
+                  },
+                  "title": "Response List Calendars Calendar Calendars Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "calendar"
+        ],
+        "summary": "Update Selected Calendars",
+        "operationId": "update_selected_calendars_calendar_calendars_put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarSelectionUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarSelectionUpdate"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/calendar/events": {
       "get": {
         "tags": [
@@ -2257,6 +2379,21 @@
             "type": "string",
             "title": "Html Link",
             "default": ""
+          },
+          "calendar_id": {
+            "type": "string",
+            "title": "Calendar Id",
+            "default": ""
+          },
+          "calendar_name": {
+            "type": "string",
+            "title": "Calendar Name",
+            "default": ""
+          },
+          "calendar_color": {
+            "type": "string",
+            "title": "Calendar Color",
+            "default": ""
           }
         },
         "type": "object",
@@ -2268,6 +2405,55 @@
           "all_day"
         ],
         "title": "CalendarEventResponse"
+      },
+      "CalendarInfoResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "background_color": {
+            "type": "string",
+            "title": "Background Color",
+            "default": ""
+          },
+          "primary": {
+            "type": "boolean",
+            "title": "Primary",
+            "default": false
+          },
+          "selected": {
+            "type": "boolean",
+            "title": "Selected",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "summary"
+        ],
+        "title": "CalendarInfoResponse"
+      },
+      "CalendarSelectionUpdate": {
+        "properties": {
+          "calendar_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calendar Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calendar_ids"
+        ],
+        "title": "CalendarSelectionUpdate"
       },
       "HTTPValidationError": {
         "properties": {

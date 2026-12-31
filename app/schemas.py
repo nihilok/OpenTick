@@ -261,6 +261,21 @@ class CalendarEventResponse(BaseModel):
     end: str
     all_day: bool
     html_link: str = ""
+    calendar_id: str = ""
+    calendar_name: str = ""
+    calendar_color: str = ""
+
+
+class CalendarInfoResponse(BaseModel):
+    id: str
+    summary: str
+    background_color: str = ""
+    primary: bool = False
+    selected: bool = False
+
+
+class CalendarSelectionUpdate(BaseModel):
+    calendar_ids: list[str]
 
 
 class PushConfigResponse(BaseModel):

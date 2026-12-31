@@ -234,6 +234,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Calendars */
+        get: operations["list_calendars_calendar_calendars_get"];
+        /** Update Selected Calendars */
+        put: operations["update_selected_calendars_calendar_calendars_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendar/events": {
         parameters: {
             query?: never;
@@ -517,6 +535,48 @@ export interface components {
              * @default
              */
             html_link: string;
+            /**
+             * Calendar Id
+             * @default
+             */
+            calendar_id: string;
+            /**
+             * Calendar Name
+             * @default
+             */
+            calendar_name: string;
+            /**
+             * Calendar Color
+             * @default
+             */
+            calendar_color: string;
+        };
+        /** CalendarInfoResponse */
+        CalendarInfoResponse: {
+            /** Id */
+            id: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Background Color
+             * @default
+             */
+            background_color: string;
+            /**
+             * Primary
+             * @default false
+             */
+            primary: boolean;
+            /**
+             * Selected
+             * @default false
+             */
+            selected: boolean;
+        };
+        /** CalendarSelectionUpdate */
+        CalendarSelectionUpdate: {
+            /** Calendar Ids */
+            calendar_ids: string[];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1736,6 +1796,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatrixResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_calendars_calendar_calendars_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarInfoResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_selected_calendars_calendar_calendars_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarSelectionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarSelectionUpdate"];
                 };
             };
             /** @description Validation Error */
