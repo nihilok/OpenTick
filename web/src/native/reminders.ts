@@ -31,6 +31,11 @@ interface ReminderOverlayPlugin {
     notes?: string;
     quadrant?: string;
   }): Promise<void>;
+  saveFile(opts: {
+    filename: string;
+    mimeType: string;
+    base64: string;
+  }): Promise<{ uri: string; filename: string }>;
 }
 
 export const ReminderOverlay = registerPlugin<ReminderOverlayPlugin>("ReminderOverlay");
@@ -126,6 +131,24 @@ export async function syncNativeReminders(
 
   await ReminderOverlay.syncAlarms({ alarms });
   return alarms.length;
+}
+
+export async function saveNativeFile(
+  filename: string,
+  mimeType: string,
+  blob: Blob,
+): Promise<boolean> {
+  if (!isNativeAndroid()) return false;
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  const base64 = btoa(binary);
+  await ReminderOverlay.saveFile({ filename, mimeType, base64 });
+  return true;
 }
 
 export async function requestNativeNotificationPermission(): Promise<boolean> {

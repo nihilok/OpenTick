@@ -16,6 +16,7 @@ import { API_BASE_URL, api, getStoredToken, todayIsoDate, type Visibility } from
 import type { components } from "../api/schema";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import * as ui from "../components/ui.css";
+import { isNativeAndroid, saveNativeFile } from "../native/reminders";
 import * as s from "./TimeTrackersView.css";
 
 type TimeTracker = components["schemas"]["TimeTrackerResponse"];
@@ -64,7 +65,7 @@ function lastFullMonthRange(): { start: string; end: string; label: string } {
   };
 }
 
-async function downloadAuthedFile(path: string, fallbackName: string) {
+async function downloadAuthedFile(path: string, fallbackName: string): Promise<string> {
   const token = getStoredToken();
   const resp = await fetch(`${API_BASE_URL}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -74,6 +75,10 @@ async function downloadAuthedFile(path: string, fallbackName: string) {
   const match = disp.match(/filename="([^"]+)"/);
   const filename = match?.[1] ?? fallbackName;
   const blob = await resp.blob();
+  if (isNativeAndroid()) {
+    await saveNativeFile(filename, blob.type || "application/octet-stream", blob);
+    return filename;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -82,6 +87,7 @@ async function downloadAuthedFile(path: string, fallbackName: string) {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+  return filename;
 }
 
 export function TimeTrackersView() {
@@ -349,11 +355,15 @@ function TrackerDetail({
   async function handleExportXlsx() {
     const range = lastFullMonthRange();
     try {
-      await downloadAuthedFile(
+      const savedName = await downloadAuthedFile(
         `/time-trackers/${tracker.id}/export.xlsx?start=${range.start}&end=${range.end}&label=${encodeURIComponent(range.label)}`,
         `${tracker.name}-${range.label}.xlsx`,
       );
-      setFeedback(`Exported ${range.label} Excel report.`);
+      setFeedback(
+        isNativeAndroid()
+          ? `Saved ${savedName} to Downloads.`
+          : `Exported ${range.label} Excel report.`,
+      );
     } catch {
       setFeedback("Export failed.");
     }
@@ -361,11 +371,13 @@ function TrackerDetail({
 
   async function handleExportJson() {
     try {
-      await downloadAuthedFile(
+      const savedName = await downloadAuthedFile(
         `/time-trackers/${tracker.id}/export.json`,
         `${tracker.name}-backup.json`,
       );
-      setFeedback("Downloaded JSON backup.");
+      setFeedback(
+        isNativeAndroid() ? `Saved ${savedName} to Downloads.` : "Downloaded JSON backup.",
+      );
     } catch {
       setFeedback("Backup download failed.");
     }

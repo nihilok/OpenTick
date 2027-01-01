@@ -2,11 +2,17 @@ package dev.jarv.opentick;
 
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Base64;
+import android.widget.Toast;
 import androidx.core.app.NotificationManagerCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -14,6 +20,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.OutputStream;
 
 @CapacitorPlugin(name = "ReminderOverlay")
 public class ReminderOverlayPlugin extends Plugin {
@@ -143,5 +150,60 @@ public class ReminderOverlayPlugin extends Plugin {
             ctx.startActivity(activity);
         }
         call.resolve();
+    }
+
+    @PluginMethod
+    public void saveFile(PluginCall call) {
+        String filename = call.getString("filename", "export");
+        String mimeType = call.getString("mimeType", "application/octet-stream");
+        String base64 = call.getString("base64", "");
+        if (base64 == null || base64.isEmpty()) {
+            call.reject("Missing file data");
+            return;
+        }
+        try {
+            byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+            Context ctx = getContext();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver resolver = ctx.getContentResolver();
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+                values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+                Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) {
+                    call.reject("Could not create Downloads entry");
+                    return;
+                }
+                try (OutputStream os = resolver.openOutputStream(uri)) {
+                    if (os == null) {
+                        resolver.delete(uri, null, null);
+                        call.reject("Could not open Downloads stream");
+                        return;
+                    }
+                    os.write(bytes);
+                }
+                ContentValues done = new ContentValues();
+                done.put(MediaStore.Downloads.IS_PENDING, 0);
+                resolver.update(uri, done, null, null);
+
+                if (getActivity() != null) {
+                    getActivity().runOnUiThread(() ->
+                        Toast.makeText(ctx, "Saved " + filename + " to Downloads", Toast.LENGTH_LONG).show()
+                    );
+                }
+
+                JSObject ret = new JSObject();
+                ret.put("uri", uri.toString());
+                ret.put("filename", filename);
+                call.resolve(ret);
+            } else {
+                call.reject("Android 10+ required to save to Downloads");
+            }
+        } catch (Exception e) {
+            call.reject("Failed to save file: " + e.getMessage(), e);
+        }
     }
 }
