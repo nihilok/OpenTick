@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     session_ttl_hours: int = 720
     gcal_client_id: str = ""
     gcal_client_secret: str = ""
+    ms_todo_client_id: str = ""
+    ms_todo_client_secret: str = ""
+    ms_todo_tenant: str = "common"
     skylight_enabled: bool = False
     vapid_public_key: str = ""
     vapid_private_key: str = ""

@@ -8,6 +8,7 @@ import typer
 from sqlalchemy import select
 
 from app.adapters.gcal_auth import DEFAULT_GCAL_TOKEN_PATH, interactive_gcal_auth
+from app.adapters.ms_todo_auth import DEFAULT_MS_TODO_TOKEN_PATH, interactive_ms_todo_auth
 from app.adapters.skylight import _parse_secret
 from app.adapters.skylight_auth import DEFAULT_TOKEN_PATH, interactive_mfa_login
 from app.db import get_session_factory
@@ -177,6 +178,28 @@ def gtasks_auth(
         prompt_input=lambda msg: str(typer.prompt(msg)),
     )
     typer.echo(f"Saved Google Calendar + Tasks OAuth tokens to {saved}")
+
+
+@cli.command("ms-todo-auth")
+def ms_todo_auth(
+    token_path: Annotated[Path, typer.Option("--token-path")] = DEFAULT_MS_TODO_TOKEN_PATH,
+) -> None:
+    """Complete Microsoft To Do (Graph API) OAuth2 PKCE login and persist tokens."""
+    client_id = os.environ.get("MS_TODO_CLIENT_ID", "")
+    client_secret = os.environ.get("MS_TODO_CLIENT_SECRET", "")
+    tenant = os.environ.get("MS_TODO_TENANT", "common") or "common"
+    if not client_id:
+        typer.echo("MS_TODO_CLIENT_ID must be set in .env", err=True)
+        raise typer.Exit(code=1)
+    saved = interactive_ms_todo_auth(
+        client_id,
+        client_secret=client_secret,
+        tenant=tenant,
+        token_path=token_path,
+        show_message=typer.echo,
+        prompt_input=lambda msg: str(typer.prompt(msg)),
+    )
+    typer.echo(f"Saved Microsoft To Do OAuth tokens to {saved}")
 
 
 @cli.command("generate-key")

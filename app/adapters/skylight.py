@@ -249,4 +249,8 @@ def resolve_adapter(
         from app.adapters.google_tasks import GoogleTasksAdapter
 
         return GoogleTasksAdapter(secret_ref=secret_ref, config_json=config_json)
+    if provider == "microsoft_todo":
+        from app.adapters.microsoft_todo import MicrosoftToDoAdapter
+
+        return MicrosoftToDoAdapter(secret_ref=secret_ref, config_json=config_json)
     return NullBoardAdapter()

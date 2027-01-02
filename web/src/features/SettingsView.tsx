@@ -454,11 +454,11 @@ export function SettingsView({ role }: SettingsViewProps) {
                         <option value="private">Inbound: Private (Mine)</option>
                         <option value="household">Inbound: Household</option>
                       </select>
-                      {provider === "google_tasks" &&
+                      {isTaskSync &&
                         (remoteLists.length > 0 ? (
                           <select
                             className={ui.input}
-                            aria-label="Google Tasks list"
+                            aria-label={`${providerLabel(provider)} list`}
                             value={remoteListId}
                             onChange={(e) =>
                               updateConfig.mutate({

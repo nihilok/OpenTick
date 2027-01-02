@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.base import BoardAuthError
 from app.adapters.google_tasks import GoogleTasksAdapter
+from app.adapters.microsoft_todo import MicrosoftToDoAdapter
 from app.adapters.skylight import SkylightAdapter
 from app.db import get_db
 from app.deps import RequestContext, get_ctx
@@ -187,15 +188,21 @@ def list_remote_task_lists(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Integration not found.",
         )
-    if conn.provider != "google_tasks":
+    if conn.provider == "google_tasks":
+        adapter: GoogleTasksAdapter | MicrosoftToDoAdapter = GoogleTasksAdapter(
+            secret_ref=conn.secret_ref,
+            config_json=conn.config_json or {},
+        )
+    elif conn.provider == "microsoft_todo":
+        adapter = MicrosoftToDoAdapter(
+            secret_ref=conn.secret_ref,
+            config_json=conn.config_json or {},
+        )
+    else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Remote task lists are not supported for provider '{conn.provider}'.",
         )
-    adapter = GoogleTasksAdapter(
-        secret_ref=conn.secret_ref,
-        config_json=conn.config_json or {},
-    )
     try:
         items = adapter.list_lists()
     except BoardAuthError as exc:

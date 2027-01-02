@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.adapters.base import BoardAdapter, BoardAuthError, TaskPullAdapter
 from app.adapters.google_tasks import GoogleTasksAdapter
+from app.adapters.microsoft_todo import MicrosoftToDoAdapter
 from app.adapters.skylight import resolve_adapter
 from app.config import get_settings
 from app.db import get_session_factory
@@ -446,6 +447,11 @@ def _resolve_pull_adapter(conn: IntegrationConnection) -> TaskPullAdapter | None
             secret_ref=conn.secret_ref,
             config_json=conn.config_json or {},
         )
+    if conn.provider == "microsoft_todo":
+        return MicrosoftToDoAdapter(
+            secret_ref=conn.secret_ref,
+            config_json=conn.config_json or {},
+        )
     return None
 
 
@@ -645,6 +651,9 @@ def pull_task_adapter_updates(
             link.last_synced = current
             updated_count += 1
 
+        delta_link = getattr(adapter, "last_delta_link", None)
+        if isinstance(delta_link, str) and delta_link.strip():
+            cfg["delta_link"] = delta_link.strip()
         cfg["last_pull_at"] = current.astimezone(dt.UTC).isoformat().replace("+00:00", "Z")
         conn.config_json = cfg
         db.flush()
