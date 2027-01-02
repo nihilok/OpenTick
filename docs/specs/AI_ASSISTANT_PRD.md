@@ -1,6 +1,6 @@
 # AI Assistant & Voice Capture — Product Requirements & Design
 
-Status: Approved (ready for Phase 1)
+Status: Implemented (Phases 1–3 shipped in `v1.1.0`; Remote MCP/OAuth 2.1 added in `v1.1.3`)
 Scope: Backend (Python 3.14 / FastAPI / PostgreSQL 18), Web/PWA (React 19), Android (Capacitor 9)
 
 ## 1. Goals & Non-Goals

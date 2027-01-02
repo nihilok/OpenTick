@@ -1,6 +1,6 @@
 # External Task Integrations (Google Tasks & Microsoft To Do / Samsung Reminders) — PRD & Design
 
-Status: Approved (ready for Phase 1)
+Status: Implemented (Phases 1 & 2 shipped in `v1.1.3`)
 Scope: Backend (Python 3.14 / FastAPI / PostgreSQL 18 / `sync-worker`), Web/PWA (React 19), Android (Capacitor 9)
 
 ## 1. Goals & Non-Goals
@@ -235,3 +235,19 @@ Each `integration_connections` row stores non-secret settings in `config_json`:
 1. **Default visibility for inbound tasks:** Default to `private` (owned by the connecting user), with a toggle to switch to `household`.
 2. **Remote deletions:** When a task is deleted remotely in Google Tasks / Microsoft To Do, **delete** the local OpenTick task.
 3. **List mapping in v1:** Single mapped list per connection (defaulting to `Inbox` on OpenTick).
+
+---
+
+## 10. Implementation Notes & Follow-ups
+
+### Shipped Deviations / Real-World Fixes
+- **Initial pull skips already-completed tasks** (`e2c4181`): prevents importing years of historical completed Google Tasks on first sync.
+- **Microsoft To Do `reminderDateTime` fallback** (`67e4fc0`): Samsung Reminder syncs reminder dates/times inside `reminderDateTime` rather than `dueDateTime`. Outbound pushes also set `isReminderOn: true` + `reminderDateTime` when a task has both `due_date` and `due_time`.
+- **Frontend polling** (`cb18c11`): `TasksView`, `MatrixView`, and `CalendarView` poll every 30s (matching `sync-worker`) while visible.
+- **Migration constraint name** (`161d7f9`): PostgreSQL auto-named the original constraint `integration_connections_provider_check`; migration `006` drops both names.
+
+### Potential Follow-ups (Phase 3 / Backlog)
+- **Outbound connection filtering:** Optionally restrict `enqueue_outbox_for_connections` so `household` Skylight chores don't automatically push into personal `microsoft_todo` / `google_tasks` lists.
+- **Double-notification toggle:** Add a config flag to omit `isReminderOn: true` on outbound Microsoft To Do pushes when OpenTick should be the sole notifier for timed tasks.
+- **Manual `Sync now` button:** Trigger an immediate inbound pull pass from Settings instead of waiting up to 30 seconds.
+- **Inbound push notification:** Optional Web Push / Android notification when a new task lands from an external integration.
