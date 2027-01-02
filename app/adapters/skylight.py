@@ -99,6 +99,22 @@ class SkylightAdapter:
         self.frame_id = _extract_id(frames[0])
         return self.frame_id
 
+    def list_profiles(self) -> list[dict[str, str]]:
+        """List Skylight family-member profiles (categories) for the configured frame."""
+        client = self._get_client()
+        frame_id = self._resolve_frame_id(client)
+        categories = client.list_categories(frame_id) or []
+        profiles: list[dict[str, str]] = []
+        for cat in categories:
+            cat_id = str(getattr(cat, "id", "") or "").strip()
+            if not cat_id:
+                continue
+            label = str(getattr(cat, "label", "") or "").strip() or f"Profile {cat_id}"
+            color = str(getattr(cat, "color", "") or "").strip()
+            profiles.append({"id": cat_id, "label": label, "color": color})
+        profiles.sort(key=lambda p: p["label"].lower())
+        return profiles
+
     def _is_auth_error(self, exc: Exception) -> bool:
         return exc.__class__.__name__ == "SkylightAuthError"
 

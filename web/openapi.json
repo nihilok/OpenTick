@@ -2127,6 +2127,75 @@
         }
       }
     },
+    "/integrations/{connection_id}/skylight-profiles": {
+      "get": {
+        "tags": [
+          "integrations"
+        ],
+        "summary": "List Skylight Profiles",
+        "operationId": "list_skylight_profiles_integrations__connection_id__skylight_profiles_get",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Connection Id"
+            }
+          },
+          {
+            "name": "X-Household-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Household-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SkylightProfileResponse"
+                  },
+                  "title": "Response List Skylight Profiles Integrations  Connection Id  Skylight Profiles Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/push/config": {
       "get": {
         "tags": [
@@ -5028,6 +5097,29 @@
           "created_at"
         ],
         "title": "PushSubscriptionResponse"
+      },
+      "SkylightProfileResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "color": {
+            "type": "string",
+            "title": "Color",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "SkylightProfileResponse"
       },
       "SyncAcceptedResponse": {
         "properties": {

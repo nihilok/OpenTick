@@ -260,6 +260,12 @@ class SyncAcceptedResponse(BaseModel):
     pending_outbox_count: int
 
 
+class SkylightProfileResponse(BaseModel):
+    id: str
+    label: str
+    color: str = ""
+
+
 class CalendarEventResponse(BaseModel):
     id: str
     summary: str

@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.adapters.base import BoardAuthError
+from app.adapters.skylight import SkylightAdapter
 from app.db import get_db
 from app.deps import RequestContext, get_ctx
 from app.models import IntegrationConnection, SyncOutbox
@@ -13,6 +15,7 @@ from app.schemas import (
     IntegrationProvider,
     IntegrationResponse,
     IntegrationUpdate,
+    SkylightProfileResponse,
     SyncAcceptedResponse,
 )
 
@@ -113,3 +116,45 @@ def trigger_sync(
         connection_id=conn.id,
         pending_outbox_count=pending,
     )
+
+
+@router.get(
+    "/{connection_id}/skylight-profiles",
+    response_model=list[SkylightProfileResponse],
+)
+def list_skylight_profiles(
+    connection_id: uuid.UUID,
+    ctx: Annotated[RequestContext, Depends(get_ctx)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[SkylightProfileResponse]:
+    if ctx.role != "owner":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only household owners can view Skylight profiles.",
+        )
+    conn = db.execute(
+        select(IntegrationConnection).where(
+            IntegrationConnection.id == connection_id,
+            IntegrationConnection.household_id == ctx.household_id,
+            IntegrationConnection.provider == "skylight",
+        )
+    ).scalar_one_or_none()
+    if conn is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Skylight integration not found.",
+        )
+    adapter = SkylightAdapter(
+        secret_ref=conn.secret_ref,
+        config_json=conn.config_json or {},
+    )
+    try:
+        profiles = adapter.list_profiles()
+    except BoardAuthError as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to load Skylight profiles: {exc.__class__.__name__}",
+        ) from exc
+    return [SkylightProfileResponse(**item) for item in profiles]
