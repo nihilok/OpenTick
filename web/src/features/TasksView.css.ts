@@ -52,6 +52,11 @@ export const inputHighlightLayer = style({
   fontWeight: 500,
   lineHeight: "42px",
   color: vars.color.text,
+  "@media": {
+    "(max-width: 760px)": {
+      fontSize: "16px",
+    },
+  },
 });
 
 export const tokenHighlight = styleVariants({
@@ -90,6 +95,11 @@ export const composerInput = style({
   lineHeight: "42px",
   color: "transparent",
   caretColor: vars.color.text,
+  "@media": {
+    "(max-width: 760px)": {
+      fontSize: "16px",
+    },
+  },
   selectors: {
     "&::placeholder": {
       color: vars.color.textSubtle,
