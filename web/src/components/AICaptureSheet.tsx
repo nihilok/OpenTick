@@ -14,7 +14,11 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { isAIConfirmModeEnabled } from "../features/AISettingsCard";
+import {
+  getDefaultAIProvider,
+  isAIConfirmModeEnabled,
+  setDefaultAIProvider,
+} from "../features/AISettingsCard";
 import { isNativeAndroid, recognizeNativeSpeech } from "../native/reminders";
 import { playCaptureCompleteSound, triggerHaptic } from "../theme/sound";
 import * as s from "./AICaptureSheet.css";
@@ -63,6 +67,10 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reply, setReply] = useState<string | null>(null);
+  const [replyMeta, setReplyMeta] = useState<string | null>(null);
+  const [activeProvider, setActiveProvider] = useState<"gemini" | "anthropic" | "openai" | null>(
+    () => getDefaultAIProvider(),
+  );
   const [receipts, setReceipts] = useState<ActionReceipt[]>([]);
   const [undoneIds, setUndoneIds] = useState<Set<string>>(new Set());
   const [history, setHistory] = useState<CaptureMessage[]>([]);
@@ -81,9 +89,14 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
     },
   });
 
-  const hasEnabledProvider = Boolean(
-    settingsQuery.data?.providers.some((p) => p.has_api_key && p.enabled),
+  const enabledProviders = (settingsQuery.data?.providers ?? []).filter(
+    (p) => p.has_api_key && p.enabled,
   );
+  const hasEnabledProvider = enabledProviders.length > 0;
+  const effectiveProvider =
+    enabledProviders.find((p) => p.provider === activeProvider)?.provider ??
+    enabledProviders[0]?.provider ??
+    null;
   const confirmBeforeSend = isAIConfirmModeEnabled();
 
   useEffect(() => {
@@ -174,6 +187,7 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
       const { data, error: err } = await api.POST("/ai/capture", {
         body: {
           text: cleaned,
+          provider: effectiveProvider ?? undefined,
           history,
         },
       });
@@ -187,6 +201,7 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
       }
 
       setReply(data.reply);
+      setReplyMeta(`${data.provider} · ${data.model}`);
       setReceipts(data.actions ?? []);
       setUndoneIds(new Set());
       setHistory((prev) =>
@@ -338,8 +353,32 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
               <p className={s.hint}>
                 {listening
                   ? "Listening… speak naturally, then press Send."
-                  : "Enter to send · saved immediately with Undo."}
+                  : enabledProviders.length > 1
+                    ? "Using:"
+                    : "Enter to send · saved immediately with Undo."}
               </p>
+              {enabledProviders.length > 1 && !listening && (
+                <div style={{ display: "flex", gap: "4px", marginRight: "auto" }}>
+                  {enabledProviders.map((p) => (
+                    <button
+                      key={p.provider}
+                      type="button"
+                      className={s.smallActionBtn}
+                      style={
+                        effectiveProvider === p.provider
+                          ? { fontWeight: 600, color: "inherit" }
+                          : undefined
+                      }
+                      onClick={() => {
+                        setActiveProvider(p.provider);
+                        setDefaultAIProvider(p.provider);
+                      }}
+                    >
+                      {p.provider}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button type="submit" className={ui.primaryBtn} disabled={!text.trim() || busy}>
                 {busy ? <Loader2 size={14} /> : <Send size={14} />}
                 {busy ? "Thinking…" : "Send"}
@@ -349,7 +388,14 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
         )}
 
         {error && <div className={s.errorBox}>{error}</div>}
-        {reply && <div className={s.replyBox}>{reply}</div>}
+        {reply && (
+          <div className={s.replyBox}>
+            <div>{reply}</div>
+            {replyMeta && (
+              <div style={{ marginTop: "6px", fontSize: "11px", opacity: 0.7 }}>{replyMeta}</div>
+            )}
+          </div>
+        )}
 
         {receipts.length > 0 && (
           <div className={s.receiptsList}>

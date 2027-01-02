@@ -14,10 +14,22 @@ const PROVIDER_META: { id: AIProviderName; label: string; keyPlaceholder: string
 ];
 
 export const AI_CONFIRM_MODE_KEY = "opentick.ai_confirm_mode";
+export const AI_DEFAULT_PROVIDER_KEY = "opentick.ai_default_provider";
 
 export function isAIConfirmModeEnabled(): boolean {
   if (typeof window === "undefined") return false;
   return window.localStorage.getItem(AI_CONFIRM_MODE_KEY) === "true";
+}
+
+export function getDefaultAIProvider(): AIProviderName | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(AI_DEFAULT_PROVIDER_KEY);
+  return raw === "gemini" || raw === "anthropic" || raw === "openai" ? raw : null;
+}
+
+export function setDefaultAIProvider(provider: AIProviderName): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AI_DEFAULT_PROVIDER_KEY, provider);
 }
 
 interface AISettingsCardProps {
@@ -52,6 +64,7 @@ export function AISettingsCard({ role }: AISettingsCardProps) {
 
   function selectProvider(next: AIProviderName) {
     setSelectedProvider(next);
+    setDefaultAIProvider(next);
     setApiKeyInput("");
     setModelInput("");
     setShareWithHousehold(false);
@@ -92,7 +105,8 @@ export function AISettingsCard({ role }: AISettingsCardProps) {
         return;
       }
       setApiKeyInput("");
-      setMessage(`${activeMeta.label} AI settings saved.`);
+      setDefaultAIProvider(selectedProvider);
+      setMessage(`${activeMeta.label} AI settings saved and set as active provider.`);
       void qc.invalidateQueries({ queryKey: ["ai-settings"] });
     } finally {
       setSaving(false);
