@@ -128,11 +128,11 @@ Use lightweight direct HTTP calls via `httpx` (already installed in dev; promote
 
 | Provider | Module | Default Model (configurable) | Endpoint / Format |
 | --- | --- | --- | --- |
-| **Gemini** *(Phase 1)* | `app/ai/gemini.py` | `gemini-2.5-flash-lite` | `POST generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` |
+| **Gemini** *(Phase 1)* | `app/ai/gemini.py` | `gemini-3.5-flash-lite` | `POST generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` |
 | **Anthropic** *(Phase 3)* | `app/ai/anthropic.py` | `claude-haiku-5-5` | `POST api.anthropic.com/v1/messages` |
 | **OpenAI** *(Phase 3)* | `app/ai/openai.py` | `gpt-6-luna` | `POST api.openai.com/v1/responses` (or `/v1/chat/completions`) |
 
-> **Pricing note (Jan 2027):** All three defaults sit in the ultra-low-cost tier (~$0.10/1M input, $0.40–$0.50/1M output — roughly $0.25 per 1,000 captures). Users can still override the model per provider in Settings (e.g., `gemini-3.5-flash-lite` or `gemini-2.5-flash` if they prefer native audio input or higher accuracy).
+> **Pricing note (Jan 2027):** `gemini-3.5-flash-lite` is the current Gemini Flash-Lite default (~$0.30/1M input, $2.50/1M output; `gemini-2.5-flash-lite` is no longer available to new users). `claude-haiku-5-5` and `gpt-6-luna` sit at ~$0.10/1M input, $0.50/1M output. Users can still override the model per provider in Settings.
 
 Each adapter maps:
 - `ToolDefinition` → provider-native tool declaration schema.

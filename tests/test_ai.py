@@ -98,7 +98,7 @@ def test_gemini_provider_serializes_tools_and_parses_function_call() -> None:
     assert len(captured_requests) == 1
     req = captured_requests[0]
     assert req.headers["x-goog-api-key"] == "test-key-123"
-    assert "gemini-2.5-flash-lite:generateContent" in str(req.url)
+    assert "gemini-3.5-flash-lite:generateContent" in str(req.url)
     body = json.loads(req.content)
     assert body["systemInstruction"]["parts"][0]["text"] == "You are helpful."
     assert body["tools"][0]["functionDeclarations"][0]["name"] == "create_task"
@@ -197,7 +197,7 @@ def test_resolve_list_and_tracker_helpers() -> None:
 
 class _FakeProvider:
     provider_name: AIProviderName = "gemini"
-    default_model: str = "gemini-2.5-flash-lite"
+    default_model: str = "gemini-3.5-flash-lite"
 
     def __init__(self, responses: list[ProviderResponse]) -> None:
         self._responses = list(responses)

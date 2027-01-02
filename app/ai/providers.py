@@ -4,7 +4,7 @@ from typing import Any, Literal, Protocol
 from app.schemas import AIProviderName
 
 DEFAULT_MODELS: dict[AIProviderName, str] = {
-    "gemini": "gemini-2.5-flash-lite",
+    "gemini": "gemini-3.5-flash-lite",
     "anthropic": "claude-haiku-5-5",
     "openai": "gpt-6-luna",
 }

@@ -149,7 +149,7 @@ export function AISettingsCard({ role }: AISettingsCardProps) {
         <input
           type="text"
           className={ui.input}
-          placeholder={`Model (${gemini?.default_model ?? "gemini-2.5-flash-lite"})`}
+          placeholder={`Model (${gemini?.default_model ?? "gemini-3.5-flash-lite"})`}
           value={modelInput}
           onChange={(e) => setModelInput(e.target.value)}
           style={{ minWidth: "190px" }}
