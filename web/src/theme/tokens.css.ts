@@ -143,10 +143,11 @@ globalStyle("html, body, #root", {
   WebkitFontSmoothing: "antialiased",
   "@media": {
     "(max-width: 760px)": {
-      height: "100dvh",
-      minHeight: "100dvh",
+      height: "100%",
+      minHeight: "100%",
       overflow: "hidden",
       overscrollBehavior: "none",
+      backgroundColor: vars.color.surface,
     },
   },
 });
