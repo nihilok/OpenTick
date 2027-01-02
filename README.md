@@ -35,8 +35,12 @@ Key settings:
   ```bash
   uv run opentick generate-key
   ```
-- `GCAL_CLIENT_ID` / `GCAL_CLIENT_SECRET` *(optional)* — Google Calendar bridge.
+- `GCAL_CLIENT_ID` / `GCAL_CLIENT_SECRET` *(optional)* — Google Calendar & Google Tasks bridge.
+- `MS_TODO_CLIENT_ID` / `MS_TODO_CLIENT_SECRET` / `MS_TODO_TENANT` *(optional)* — Microsoft To Do (bridges Samsung Reminders).
 - `SKYLIGHT_ENABLED` / `SKYLIGHT_HOME_SECRET` *(optional)* — Skylight Calendar two-way sync (`sync-worker` runs with `replicas: 1`).
+- `OPENTICK_PUBLIC_URL` / `OPENTICK_OAUTH_CLIENT_ID` / `OPENTICK_OAUTH_CLIENT_SECRET` *(optional)* — Remote MCP / Gemini Connected Apps OAuth 2.1 connector.
+
+For step-by-step setup of every integration, see [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 ### 2. Start services & apply migrations
 ```bash
@@ -77,6 +81,8 @@ Contributions are welcome! Please read the relevant docs before making large cha
 - **Specs & PRDs:** [docs/specs/](docs/specs/)
   - [docs/specs/BACKEND_PRD.md](docs/specs/BACKEND_PRD.md) — backend architecture, schema, and API contracts
   - [docs/specs/AI_ASSISTANT_PRD.md](docs/specs/AI_ASSISTANT_PRD.md) — BYOK AI voice capture & provider abstraction
+  - [docs/specs/TASK_INTEGRATIONS_PRD.md](docs/specs/TASK_INTEGRATIONS_PRD.md) — two-way Google Tasks & Microsoft To Do sync design
+- **Integrations Setup:** [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)
 - **Product & Design:** [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md)
 - **Agent / Contributor Conventions:** [AGENTS.md](AGENTS.md)
 - **Android Packaging:** [docs/PACKAGING.md](docs/PACKAGING.md)
