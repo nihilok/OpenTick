@@ -159,6 +159,26 @@ def gcal_auth(
     typer.echo(f"Saved Google Calendar OAuth tokens to {saved}")
 
 
+@cli.command("gtasks-auth")
+def gtasks_auth(
+    token_path: Annotated[Path, typer.Option("--token-path")] = DEFAULT_GCAL_TOKEN_PATH,
+) -> None:
+    """Complete Google OAuth2 PKCE login (Calendar + Tasks scopes) and persist tokens."""
+    client_id = os.environ.get("GCAL_CLIENT_ID", "")
+    client_secret = os.environ.get("GCAL_CLIENT_SECRET", "")
+    if not client_id or not client_secret:
+        typer.echo("GCAL_CLIENT_ID and GCAL_CLIENT_SECRET must be set in .env", err=True)
+        raise typer.Exit(code=1)
+    saved = interactive_gcal_auth(
+        client_id,
+        client_secret,
+        token_path=token_path,
+        show_message=typer.echo,
+        prompt_input=lambda msg: str(typer.prompt(msg)),
+    )
+    typer.echo(f"Saved Google Calendar + Tasks OAuth tokens to {saved}")
+
+
 @cli.command("generate-key")
 def generate_key() -> None:
     """Generate a Fernet encryption key for OPENTICK_ENCRYPTION_KEY."""

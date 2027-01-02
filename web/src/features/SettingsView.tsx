@@ -172,6 +172,56 @@ export function SettingsView({ role }: SettingsViewProps) {
     },
   });
 
+  const updateConfig = useMutation({
+    mutationFn: async ({
+      id,
+      config_json,
+    }: {
+      id: string;
+      config_json: Record<string, unknown>;
+    }) => {
+      const { error } = await api.PATCH("/integrations/{connection_id}", {
+        params: { path: { connection_id: id } },
+        body: { config_json },
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["integrations"] });
+    },
+  });
+
+  const [remoteListsByConn, setRemoteListsByConn] = useState<
+    Record<string, Array<{ id: string; title: string }>>
+  >({});
+  const [remoteListError, setRemoteListError] = useState<string | null>(null);
+
+  async function loadRemoteLists(connId: string) {
+    setRemoteListError(null);
+    try {
+      const token = getStoredToken();
+      const resp = await fetch(`${getApiBaseUrl()}/integrations/${connId}/remote-lists`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!resp.ok) {
+        setRemoteListError(`Could not load lists (HTTP ${resp.status}).`);
+        return;
+      }
+      const data = (await resp.json()) as Array<{ id: string; title: string }>;
+      setRemoteListsByConn((prev) => ({ ...prev, [connId]: data }));
+    } catch {
+      setRemoteListError("Could not reach server to load remote lists.");
+    }
+  }
+
+  function providerLabel(provider: string): string {
+    if (provider === "skylight") return "Skylight Calendar";
+    if (provider === "google_calendar") return "Google Calendar";
+    if (provider === "google_tasks") return "Google Tasks";
+    if (provider === "microsoft_todo") return "Microsoft To Do";
+    return provider;
+  }
+
   const toggleEnabled = useMutation({
     mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) => {
       const { error } = await api.PATCH("/integrations/{connection_id}", {
@@ -362,40 +412,107 @@ export function SettingsView({ role }: SettingsViewProps) {
         {integrations.length === 0 ? (
           <div className={ui.emptyState}>No integrations configured.</div>
         ) : (
-          integrations.map((conn) => (
-            <div key={conn.id} className={s.row}>
-              <div className={s.info}>
-                <span className={s.providerName}>
-                  {conn.provider === "skylight" ? "Skylight Calendar" : "Google Calendar"}
-                </span>
-                <div className={s.actions}>
-                  <span className={ui.badgeMuted}>state: {conn.auth_state}</span>
-                  <span className={ui.badgeMuted}>{conn.enabled ? "enabled" : "disabled"}</span>
+          integrations.map((conn) => {
+            const cfg = (conn.config_json ?? {}) as Record<string, unknown>;
+            const provider = conn.provider as string;
+            const isTaskSync = provider === "google_tasks" || provider === "microsoft_todo";
+            const defaultVis = cfg.default_visibility === "household" ? "household" : "private";
+            const remoteListId =
+              typeof cfg.remote_list_id === "string" ? cfg.remote_list_id : "@default";
+            const lastPullAt = typeof cfg.last_pull_at === "string" ? cfg.last_pull_at : null;
+            const remoteLists = remoteListsByConn[conn.id] ?? [];
+
+            return (
+              <div key={conn.id} className={s.row}>
+                <div className={s.info}>
+                  <span className={s.providerName}>{providerLabel(provider)}</span>
+                  <div className={s.actions}>
+                    <span className={ui.badgeMuted}>state: {conn.auth_state}</span>
+                    <span className={ui.badgeMuted}>{conn.enabled ? "enabled" : "disabled"}</span>
+                    {isTaskSync && lastPullAt && (
+                      <span className={ui.badgeMuted}>
+                        pulled: {new Date(lastPullAt).toLocaleTimeString()}
+                      </span>
+                    )}
+                  </div>
+                  {isTaskSync && role === "owner" && (
+                    <div className={s.actions} style={{ marginTop: 8 }}>
+                      <select
+                        className={ui.input}
+                        aria-label="Inbound task visibility"
+                        value={defaultVis}
+                        onChange={(e) =>
+                          updateConfig.mutate({
+                            id: conn.id,
+                            config_json: {
+                              ...cfg,
+                              default_visibility: e.target.value,
+                            },
+                          })
+                        }
+                      >
+                        <option value="private">Inbound: Private (Mine)</option>
+                        <option value="household">Inbound: Household</option>
+                      </select>
+                      {provider === "google_tasks" &&
+                        (remoteLists.length > 0 ? (
+                          <select
+                            className={ui.input}
+                            aria-label="Google Tasks list"
+                            value={remoteListId}
+                            onChange={(e) =>
+                              updateConfig.mutate({
+                                id: conn.id,
+                                config_json: {
+                                  ...cfg,
+                                  remote_list_id: e.target.value,
+                                },
+                              })
+                            }
+                          >
+                            {remoteLists.map((lst) => (
+                              <option key={lst.id} value={lst.id}>
+                                {lst.title}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <button
+                            type="button"
+                            className={ui.ghostBtn}
+                            onClick={() => void loadRemoteLists(conn.id)}
+                          >
+                            Pick list
+                          </button>
+                        ))}
+                    </div>
+                  )}
                 </div>
-              </div>
-              <div className={s.actions}>
-                {role === "owner" && (
+                <div className={s.actions}>
+                  {role === "owner" && (
+                    <button
+                      type="button"
+                      className={ui.ghostBtn}
+                      onClick={() => toggleEnabled.mutate({ id: conn.id, enabled: !conn.enabled })}
+                    >
+                      {conn.enabled ? "Disable" : "Enable"}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className={ui.ghostBtn}
-                    onClick={() => toggleEnabled.mutate({ id: conn.id, enabled: !conn.enabled })}
+                    className={ui.primaryBtn}
+                    onClick={() => triggerSync.mutate(conn.id)}
+                    disabled={!conn.enabled || triggerSync.isPending}
                   >
-                    {conn.enabled ? "Disable" : "Enable"}
+                    <RefreshCw size={13} />
+                    Sync
                   </button>
-                )}
-                <button
-                  type="button"
-                  className={ui.primaryBtn}
-                  onClick={() => triggerSync.mutate(conn.id)}
-                  disabled={!conn.enabled || triggerSync.isPending}
-                >
-                  <RefreshCw size={13} />
-                  Sync
-                </button>
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
+        {remoteListError && <div className={s.summaryBox}>{remoteListError}</div>}
       </section>
 
       <section className={ui.card}>

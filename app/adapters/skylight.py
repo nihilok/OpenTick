@@ -245,4 +245,8 @@ def resolve_adapter(
         return SkylightAdapter(secret_ref=secret_ref, config_json=config_json)
     if provider == "google_calendar":
         return GoogleCalendarAdapter(secret_ref=secret_ref, config_json=config_json)
+    if provider == "google_tasks":
+        from app.adapters.google_tasks import GoogleTasksAdapter
+
+        return GoogleTasksAdapter(secret_ref=secret_ref, config_json=config_json)
     return NullBoardAdapter()

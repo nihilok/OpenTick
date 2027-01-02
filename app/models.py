@@ -303,7 +303,8 @@ class IntegrationConnection(Base):
     __tablename__ = "integration_connections"
     __table_args__ = (
         CheckConstraint(
-            "provider IN ('skylight', 'google_calendar')", name="ck_integrations_provider"
+            "provider IN ('skylight', 'google_calendar', 'google_tasks', 'microsoft_todo')",
+            name="ck_integrations_provider",
         ),
         CheckConstraint(
             "auth_state IN ('ok', 'needs_reauth', 'disabled')", name="ck_integrations_auth_state"

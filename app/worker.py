@@ -9,11 +9,19 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.adapters.base import BoardAdapter, BoardAuthError
+from app.adapters.base import BoardAdapter, BoardAuthError, TaskPullAdapter
+from app.adapters.google_tasks import GoogleTasksAdapter
 from app.adapters.skylight import resolve_adapter
 from app.config import get_settings
 from app.db import get_session_factory
-from app.models import ExternalLink, IntegrationConnection, SyncOutbox, Task
+from app.models import (
+    ExternalLink,
+    HouseholdMember,
+    IntegrationConnection,
+    SyncOutbox,
+    Task,
+    TaskList,
+)
 from app.push import dispatch_due_notifications
 from app.sync_outbox import compute_task_payload_hash
 
@@ -432,6 +440,219 @@ def pull_inbound_completions(
     return updated_count
 
 
+def _resolve_pull_adapter(conn: IntegrationConnection) -> TaskPullAdapter | None:
+    if conn.provider == "google_tasks":
+        return GoogleTasksAdapter(
+            secret_ref=conn.secret_ref,
+            config_json=conn.config_json or {},
+        )
+    return None
+
+
+def _default_inbox_list_id(db: Session, household_id: uuid.UUID) -> uuid.UUID | None:
+    inbox = db.execute(
+        select(TaskList).where(
+            TaskList.household_id == household_id,
+            TaskList.name.ilike("inbox"),
+        )
+    ).scalar_one_or_none()
+    return inbox.id if inbox is not None else None
+
+
+def _default_owner_id(db: Session, household_id: uuid.UUID) -> uuid.UUID | None:
+    owner = db.execute(
+        select(HouseholdMember)
+        .where(
+            HouseholdMember.household_id == household_id,
+            HouseholdMember.role == "owner",
+        )
+        .order_by(HouseholdMember.joined_at.asc())
+    ).scalar_one_or_none()
+    return owner.user_id if owner is not None else None
+
+
+def pull_task_adapter_updates(
+    db: Session,
+    *,
+    pull_resolver: Callable[[IntegrationConnection], TaskPullAdapter | None] | None = None,
+    now: dt.datetime | None = None,
+) -> int:
+    """Pull inbound updates from two-way task adapters (e.g. Google Tasks)."""
+    current = now if now is not None else dt.datetime.now(dt.UTC)
+    resolver = pull_resolver if pull_resolver is not None else _resolve_pull_adapter
+    connections = (
+        db.execute(
+            select(IntegrationConnection).where(
+                IntegrationConnection.provider.in_(("google_tasks", "microsoft_todo")),
+                IntegrationConnection.enabled.is_(True),
+                IntegrationConnection.auth_state == "ok",
+            )
+        )
+        .scalars()
+        .all()
+    )
+    updated_count = 0
+
+    for conn in connections:
+        adapter = resolver(conn)
+        if adapter is None:
+            continue
+
+        cfg = dict(conn.config_json or {})
+        raw_since = cfg.get("last_pull_at")
+        updated_since: dt.datetime | None = None
+        if isinstance(raw_since, str) and raw_since.strip():
+            ts = raw_since.strip()
+            if ts.endswith("Z"):
+                ts = f"{ts[:-1]}+00:00"
+            try:
+                updated_since = dt.datetime.fromisoformat(ts)
+            except ValueError:
+                updated_since = None
+
+        try:
+            remote_tasks = adapter.pull_changes(updated_since=updated_since)
+        except BoardAuthError as exc:
+            logger.warning("Pull auth failed for connection %s: %s", conn.id, exc)
+            conn.auth_state = "needs_reauth"
+            db.flush()
+            continue
+        except Exception:
+            logger.exception("Pull failed for connection %s (%s)", conn.id, conn.provider)
+            continue
+
+        raw_owner = cfg.get("default_owner_id")
+        try:
+            default_owner_id = uuid.UUID(str(raw_owner)) if raw_owner else None
+        except ValueError:
+            default_owner_id = None
+        if default_owner_id is None:
+            default_owner_id = _default_owner_id(db, conn.household_id)
+        if default_owner_id is None:
+            continue
+
+        raw_list = cfg.get("local_list_id")
+        try:
+            default_list_id = uuid.UUID(str(raw_list)) if raw_list else None
+        except ValueError:
+            default_list_id = None
+        if default_list_id is None:
+            default_list_id = _default_inbox_list_id(db, conn.household_id)
+
+        default_visibility = str(cfg.get("default_visibility") or "private")
+        if default_visibility not in ("private", "household"):
+            default_visibility = "private"
+
+        for remote in remote_tasks:
+            link = db.execute(
+                select(ExternalLink).where(
+                    ExternalLink.household_id == conn.household_id,
+                    ExternalLink.connection_id == conn.id,
+                    ExternalLink.remote_id == remote.remote_id,
+                )
+            ).scalar_one_or_none()
+
+            if remote.deleted:
+                if link is not None:
+                    local_task = db.get(Task, link.local_task_id)
+                    if local_task is not None and local_task.household_id == conn.household_id:
+                        db.delete(local_task)
+                    db.delete(link)
+                    updated_count += 1
+                continue
+
+            new_status = "done" if remote.completed else "open"
+
+            if link is None:
+                payload_hash = compute_task_payload_hash(
+                    title=remote.title,
+                    notes=remote.notes,
+                    status=new_status,
+                    due_date=remote.due_date,
+                    due_time=remote.due_time,
+                    list_id=default_list_id,
+                    assignee_id=default_owner_id if default_visibility == "private" else None,
+                    visibility=default_visibility,
+                    urgency=0,
+                    importance=0,
+                )
+                task = Task(
+                    household_id=conn.household_id,
+                    owner_id=default_owner_id,
+                    assignee_id=default_owner_id if default_visibility == "private" else None,
+                    list_id=default_list_id,
+                    visibility=default_visibility,
+                    title=remote.title,
+                    notes=remote.notes,
+                    status=new_status,
+                    due_date=remote.due_date,
+                    due_time=remote.due_time,
+                    payload_hash=payload_hash,
+                    updated_at=current,
+                )
+                db.add(task)
+                db.flush()
+                db.add(
+                    ExternalLink(
+                        household_id=conn.household_id,
+                        connection_id=conn.id,
+                        provider=conn.provider,
+                        local_task_id=task.id,
+                        remote_id=remote.remote_id,
+                        last_hash=payload_hash,
+                        last_synced=current,
+                    )
+                )
+                updated_count += 1
+                continue
+
+            local_task = db.get(Task, link.local_task_id)
+            if local_task is None or local_task.household_id != conn.household_id:
+                continue
+
+            # Preserve local due_time when remote omits time-of-day on unchanged due_date.
+            effective_due_time = remote.due_time
+            if (
+                effective_due_time is None
+                and conn.provider == "google_tasks"
+                and local_task.due_date == remote.due_date
+            ):
+                effective_due_time = local_task.due_time
+
+            remote_hash = compute_task_payload_hash(
+                title=remote.title,
+                notes=remote.notes,
+                status=new_status,
+                due_date=remote.due_date,
+                due_time=effective_due_time,
+                list_id=local_task.list_id,
+                assignee_id=local_task.assignee_id,
+                visibility=local_task.visibility,
+                urgency=local_task.urgency,
+                importance=local_task.importance,
+            )
+            if remote_hash == link.last_hash:
+                continue
+
+            local_task.title = remote.title
+            local_task.notes = remote.notes
+            local_task.status = new_status
+            local_task.due_date = remote.due_date
+            local_task.due_time = effective_due_time
+            local_task.payload_hash = remote_hash
+            local_task.updated_at = current
+            link.last_hash = remote_hash
+            link.last_synced = current
+            updated_count += 1
+
+        cfg["last_pull_at"] = current.astimezone(dt.UTC).isoformat().replace("+00:00", "Z")
+        conn.config_json = cfg
+        db.flush()
+
+    db.commit()
+    return updated_count
+
+
 def run_forever(*, poll_interval: float = 5.0, inbound_interval: float = 30.0) -> None:
     """Poll sync_outbox indefinitely (run with single replica for Skylight safety)."""
     factory = get_session_factory()
@@ -469,6 +690,15 @@ def run_forever(*, poll_interval: float = 5.0, inbound_interval: float = 30.0) -
                     except Exception:
                         db.rollback()
                         logger.exception("Unhandled error in pull_inbound_completions")
+                    try:
+                        task_pulled = pull_task_adapter_updates(db)
+                        if task_pulled > 0:
+                            logger.info(
+                                "Pulled %d inbound update(s) from task adapters", task_pulled
+                            )
+                    except Exception:
+                        db.rollback()
+                        logger.exception("Unhandled error in pull_task_adapter_updates")
                     last_inbound = now_mono
         except Exception:
             logger.exception("Unhandled error in sync-worker loop")

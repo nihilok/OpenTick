@@ -12,7 +12,7 @@ EisenhowerQuadrant = Literal["Q1", "Q2", "Q3", "Q4"]
 HabitKind = Literal["positive", "avoid"]
 HabitTargetType = Literal["boolean", "numeric"]
 HabitLogStatus = Literal["done", "skipped", "missed"]
-IntegrationProvider = Literal["skylight", "google_calendar"]
+IntegrationProvider = Literal["skylight", "google_calendar", "google_tasks", "microsoft_todo"]
 IntegrationAuthState = Literal["ok", "needs_reauth", "disabled"]
 AIProviderName = Literal["gemini", "anthropic", "openai"]
 
@@ -264,6 +264,11 @@ class SkylightProfileResponse(BaseModel):
     id: str
     label: str
     color: str = ""
+
+
+class RemoteTaskListResponse(BaseModel):
+    id: str
+    title: str
 
 
 class CalendarEventResponse(BaseModel):

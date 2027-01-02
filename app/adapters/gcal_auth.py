@@ -20,7 +20,8 @@ GCAL_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GCAL_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GCAL_SCOPE = (
     "https://www.googleapis.com/auth/calendar.events "
-    "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly "
+    "https://www.googleapis.com/auth/tasks"
 )
 
 

@@ -1,8 +1,22 @@
+import datetime as dt
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 
 class BoardAuthError(Exception):
     """Raised on remote 401/403 authentication or authorization failures."""
+
+
+@dataclass(frozen=True, slots=True)
+class RemoteTask:
+    remote_id: str
+    title: str
+    notes: str = ""
+    due_date: dt.date | None = None
+    due_time: dt.time | None = None
+    completed: bool = False
+    deleted: bool = False
+    updated_at: dt.datetime | None = None
 
 
 class BoardAdapter(Protocol):
@@ -11,6 +25,12 @@ class BoardAdapter(Protocol):
     def complete(self, remote_id: str) -> None: ...
 
     def delete(self, remote_id: str) -> None: ...
+
+
+class TaskPullAdapter(Protocol):
+    def list_lists(self) -> list[dict[str, str]]: ...
+
+    def pull_changes(self, *, updated_since: dt.datetime | None = None) -> list[RemoteTask]: ...
 
 
 class NullBoardAdapter:
