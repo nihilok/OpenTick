@@ -48,9 +48,11 @@ def build_system_prompt(db: Session, ctx: RequestContext) -> str:
         "HH:MM defaults (e.g. morning='09:00', afternoon='14:00', evening='20:00').\n"
         "- If a requested tracker does not exist or is ambiguous, ask a brief clarifying question "
         "naming the available trackers instead of inventing one.\n"
+        "- You can also answer status questions using list_today_tasks, get_habit_streaks, "
+        "and get_time_summary.\n"
         "- Never claim an action succeeded unless its tool returned ok=true.\n"
-        "- Keep your final reply to one short sentence confirming what was done (or asking "
-        "for clarification)."
+        "- Keep your final reply concise (1-2 short sentences) confirming what was done, "
+        "summarizing queried data, or asking for clarification."
     )
 
 

@@ -76,3 +76,27 @@ export function playHabitCompleteSound(): void {
     // ignore audio errors
   }
 }
+
+/** Soft single-step chime when AI capture finishes an action. */
+export function playCaptureCompleteSound(): void {
+  if (!isSoundEnabled()) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    playTone(ctx, 987.77, 0, 0.12, 0.06, "sine"); // B5
+    playTone(ctx, 1318.5, 0.055, 0.2, 0.07, "triangle"); // E6
+  } catch {
+    // ignore audio errors
+  }
+}
+
+/** Subtle vibration pulse for voice listen start/stop (no-op if unsupported). */
+export function triggerHaptic(ms = 20): void {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // ignore unsupported haptic errors
+  }
+}

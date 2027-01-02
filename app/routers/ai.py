@@ -6,7 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.agent import run_capture_agent
+from app.ai.anthropic import AnthropicProvider
 from app.ai.gemini import GeminiProvider
+from app.ai.openai import OpenAIProvider
 from app.ai.providers import (
     DEFAULT_MODELS,
     SUPPORTED_PROVIDERS,
@@ -40,9 +42,13 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 def get_ai_provider(provider_name: AIProviderName) -> AIProvider:
     if provider_name == "gemini":
         return GeminiProvider()
+    if provider_name == "anthropic":
+        return AnthropicProvider()
+    if provider_name == "openai":
+        return OpenAIProvider()
     raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail=f"Provider '{provider_name}' is not implemented yet.",
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=f"Unsupported provider '{provider_name}'.",
     )
 
 

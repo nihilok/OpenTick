@@ -10,7 +10,18 @@ from sqlalchemy.orm import Session
 
 from app.ai.providers import ToolDefinition
 from app.deps import RequestContext
-from app.models import Habit, Household, HouseholdMember, Tag, Task, TaskList, TaskTag, TimeEntry
+from app.habits_stats import compute_habit_stats
+from app.models import (
+    Habit,
+    HabitLog,
+    Household,
+    HouseholdMember,
+    Tag,
+    Task,
+    TaskList,
+    TaskTag,
+    TimeEntry,
+)
 from app.models import TimeTracker as TimeTrackerModel
 from app.models import User as UserModel
 from app.schemas import AIActionReceipt
@@ -168,6 +179,49 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
             "required": ["tracker_name", "hours"],
         },
     ),
+    ToolDefinition(
+        name="list_today_tasks",
+        description=(
+            "Read-only: list the user's visible open tasks due today or overdue "
+            "(optionally including upcoming tasks due in the next 7 days)."
+        ),
+        parameters_schema={
+            "type": "object",
+            "properties": {
+                "include_upcoming": {
+                    "type": "boolean",
+                    "description": "Include tasks due in the next 7 days.",
+                },
+            },
+        },
+    ),
+    ToolDefinition(
+        name="get_habit_streaks",
+        description=(
+            "Read-only: return current streak, longest streak, and whether each visible habit "
+            "is done today."
+        ),
+        parameters_schema={
+            "type": "object",
+            "properties": {},
+        },
+    ),
+    ToolDefinition(
+        name="get_time_summary",
+        description=(
+            "Read-only: return total hours logged per visible time tracker for a given month "
+            "(defaults to the current month)."
+        ),
+        parameters_schema={
+            "type": "object",
+            "properties": {
+                "month": {
+                    "type": "string",
+                    "description": "Optional month in YYYY-MM format. Defaults to current month.",
+                },
+            },
+        },
+    ),
 ]
 
 
@@ -291,6 +345,12 @@ def execute_tool(
             return _exec_create_habit(db, ctx, arguments)
         if tool_name == "log_time":
             return _exec_log_time(db, ctx, arguments)
+        if tool_name == "list_today_tasks":
+            return _exec_list_today_tasks(db, ctx, arguments)
+        if tool_name == "get_habit_streaks":
+            return _exec_get_habit_streaks(db, ctx)
+        if tool_name == "get_time_summary":
+            return _exec_get_time_summary(db, ctx, arguments)
         return {"ok": False, "error": f"Unknown tool: {tool_name}"}, None
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}, None
@@ -603,3 +663,131 @@ def _exec_log_time(
             created_new=created_new,
         ),
     )
+
+
+def _exec_list_today_tasks(
+    db: Session, ctx: RequestContext, args: dict[str, Any]
+) -> tuple[dict[str, Any], AIActionReceipt | None]:
+    today = _today_in_household(db, ctx.household_id)
+    include_upcoming = bool(args.get("include_upcoming"))
+    cutoff = today + dt.timedelta(days=7) if include_upcoming else today
+
+    rows = (
+        db.execute(
+            select(Task)
+            .where(
+                Task.household_id == ctx.household_id,
+                or_(Task.visibility == "household", Task.owner_id == ctx.user_id),
+                Task.status == "open",
+                Task.due_date.is_not(None),
+                Task.due_date <= cutoff,
+            )
+            .order_by(Task.due_date.asc(), Task.due_time.asc().nulls_last())
+            .limit(30)
+        )
+        .scalars()
+        .all()
+    )
+    items = [
+        {
+            "title": t.title,
+            "due_date": t.due_date.isoformat() if t.due_date else None,
+            "due_time": t.due_time.strftime("%H:%M") if t.due_time else None,
+            "quadrant": t.eisenhower_quadrant,
+            "overdue": bool(t.due_date and t.due_date < today),
+        }
+        for t in rows
+    ]
+    return {"ok": True, "today": today.isoformat(), "count": len(items), "tasks": items}, None
+
+
+def _exec_get_habit_streaks(
+    db: Session, ctx: RequestContext
+) -> tuple[dict[str, Any], AIActionReceipt | None]:
+    today = _today_in_household(db, ctx.household_id)
+    habits = (
+        db.execute(
+            select(Habit)
+            .where(
+                Habit.household_id == ctx.household_id,
+                or_(Habit.visibility == "household", Habit.owner_id == ctx.user_id),
+            )
+            .order_by(Habit.name.asc())
+        )
+        .scalars()
+        .all()
+    )
+    results: list[dict[str, Any]] = []
+    for habit in habits:
+        logs = list(
+            db.execute(
+                select(HabitLog).where(
+                    HabitLog.household_id == ctx.household_id,
+                    HabitLog.habit_id == habit.id,
+                )
+            )
+            .scalars()
+            .all()
+        )
+        stats = compute_habit_stats(logs, as_of=today)
+        done_today = any(log.log_date == today and log.status == "done" for log in logs)
+        results.append(
+            {
+                "name": habit.name,
+                "current_streak": stats.current_streak,
+                "longest_streak": stats.longest_streak,
+                "done_today": done_today,
+            }
+        )
+    return {"ok": True, "today": today.isoformat(), "habits": results}, None
+
+
+def _exec_get_time_summary(
+    db: Session, ctx: RequestContext, args: dict[str, Any]
+) -> tuple[dict[str, Any], AIActionReceipt | None]:
+    today = _today_in_household(db, ctx.household_id)
+    raw_month = args.get("month")
+    if isinstance(raw_month, str) and len(raw_month.strip()) == 7:
+        try:
+            year_str, month_str = raw_month.strip().split("-")
+            year, month = int(year_str), int(month_str)
+            start = dt.date(year, month, 1)
+        except ValueError:
+            return {"ok": False, "error": "Invalid month format; expected YYYY-MM."}, None
+    else:
+        start = dt.date(today.year, today.month, 1)
+
+    end = (
+        dt.date(start.year + 1, 1, 1)
+        if start.month == 12
+        else dt.date(start.year, start.month + 1, 1)
+    )
+    trackers = _visible_trackers(db, ctx)
+    summary: list[dict[str, Any]] = []
+    for tracker in trackers:
+        entries = (
+            db.execute(
+                select(TimeEntry).where(
+                    TimeEntry.household_id == ctx.household_id,
+                    TimeEntry.tracker_id == tracker.id,
+                    TimeEntry.entry_date >= start,
+                    TimeEntry.entry_date < end,
+                )
+            )
+            .scalars()
+            .all()
+        )
+        total = round(sum(float(e.hours) for e in entries), 2)
+        summary.append(
+            {
+                "tracker": tracker.name,
+                "unit": tracker.unit,
+                "month_total": total,
+                "entries_count": len(entries),
+            }
+        )
+    return {
+        "ok": True,
+        "month": start.strftime("%Y-%m"),
+        "trackers": summary,
+    }, None

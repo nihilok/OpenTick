@@ -293,3 +293,109 @@ def test_run_capture_agent_loops_tool_calls_and_returns_receipt(
     assert receipts[0].action == "create_habit"
     assert not needs_clarification
     assert len(fake_provider.calls) == 2
+
+
+def test_anthropic_provider_serializes_and_parses_tool_use() -> None:
+    from app.ai.anthropic import AnthropicProvider
+
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "toolu_123",
+                        "name": "list_today_tasks",
+                        "input": {"include_upcoming": True},
+                    }
+                ],
+                "usage": {"input_tokens": 90, "output_tokens": 14},
+            },
+        )
+
+    provider = AnthropicProvider(client=httpx.Client(transport=httpx.MockTransport(handler)))
+    res = provider.generate(
+        system_prompt="Concise assistant.",
+        messages=[AgentMessage(role="user", text="What tasks do I have?")],
+        tools=[
+            ToolDefinition(
+                name="list_today_tasks",
+                description="List tasks",
+                parameters_schema={"type": "object", "properties": {}},
+            )
+        ],
+        api_key="sk-ant-test",
+    )
+
+    assert len(captured) == 1
+    assert captured[0].headers["x-api-key"] == "sk-ant-test"
+    body = json.loads(captured[0].content)
+    assert body["model"] == "claude-haiku-5-5"
+    assert body["tools"][0]["input_schema"]["type"] == "object"
+    assert len(res.tool_calls) == 1
+    assert res.tool_calls[0].id == "toolu_123"
+    assert res.tool_calls[0].name == "list_today_tasks"
+    assert res.tool_calls[0].arguments == {"include_upcoming": True}
+    assert res.usage == {"input_tokens": 90, "output_tokens": 14}
+
+
+def test_openai_provider_serializes_and_parses_tool_calls() -> None:
+    from app.ai.openai import OpenAIProvider
+
+    captured: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.append(request)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "call_456",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "get_time_summary",
+                                        "arguments": json.dumps({"month": "2027-01"}),
+                                    },
+                                }
+                            ],
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 80, "completion_tokens": 12},
+            },
+        )
+
+    provider = OpenAIProvider(client=httpx.Client(transport=httpx.MockTransport(handler)))
+    res = provider.generate(
+        system_prompt="Concise assistant.",
+        messages=[AgentMessage(role="user", text="How many hours this month?")],
+        tools=[
+            ToolDefinition(
+                name="get_time_summary",
+                description="Time summary",
+                parameters_schema={"type": "object", "properties": {}},
+            )
+        ],
+        api_key="sk-openai-test",
+    )
+
+    assert len(captured) == 1
+    assert captured[0].headers["authorization"] == "Bearer sk-openai-test"
+    body = json.loads(captured[0].content)
+    assert body["model"] == "gpt-6-luna"
+    assert body["tools"][0]["type"] == "function"
+    assert len(res.tool_calls) == 1
+    assert res.tool_calls[0].id == "call_456"
+    assert res.tool_calls[0].name == "get_time_summary"
+    assert res.tool_calls[0].arguments == {"month": "2027-01"}
+    assert res.usage == {"input_tokens": 80, "output_tokens": 12}

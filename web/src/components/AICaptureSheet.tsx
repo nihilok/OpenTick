@@ -14,7 +14,9 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { isAIConfirmModeEnabled } from "../features/AISettingsCard";
 import { isNativeAndroid, recognizeNativeSpeech } from "../native/reminders";
+import { playCaptureCompleteSound, triggerHaptic } from "../theme/sound";
 import * as s from "./AICaptureSheet.css";
 import type { NavTab } from "./AppShell";
 import * as ui from "./ui.css";
@@ -82,6 +84,7 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
   const hasEnabledProvider = Boolean(
     settingsQuery.data?.providers.some((p) => p.has_api_key && p.enabled),
   );
+  const confirmBeforeSend = isAIConfirmModeEnabled();
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -103,10 +106,16 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
       if (listening) return;
       setError(null);
       setListening(true);
+      triggerHaptic(22);
       void recognizeNativeSpeech(navigator.language || "en-GB")
         .then((transcript) => {
-          if (transcript.trim()) {
-            setText(transcript.trim());
+          triggerHaptic(15);
+          const cleaned = transcript.trim();
+          if (cleaned) {
+            setText(cleaned);
+            if (!confirmBeforeSend) {
+              void submitCapture(cleaned);
+            }
           }
         })
         .catch((err: unknown) => {
@@ -121,11 +130,13 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
     if (listening) {
       recognitionRef.current?.stop();
       setListening(false);
+      triggerHaptic(15);
       return;
     }
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) return;
     setError(null);
+    triggerHaptic(22);
     const rec = new Ctor();
     rec.lang = navigator.language || "en-GB";
     rec.interimResults = true;
@@ -145,6 +156,7 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
     };
     rec.onend = () => {
       setListening(false);
+      triggerHaptic(15);
     };
     recognitionRef.current = rec;
     setListening(true);
@@ -187,6 +199,7 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
       setText("");
 
       if (data.actions?.length) {
+        playCaptureCompleteSound();
         void qc.invalidateQueries({ queryKey: ["tasks"] });
         void qc.invalidateQueries({ queryKey: ["matrix"] });
         void qc.invalidateQueries({ queryKey: ["habits"] });
