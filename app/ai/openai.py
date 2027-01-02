@@ -84,6 +84,7 @@ class OpenAIProvider:
             "messages": _to_openai_messages(system_prompt, messages),
         }
         if tools:
+            payload["reasoning_effort"] = "none"
             payload["tools"] = [
                 {
                     "type": "function",

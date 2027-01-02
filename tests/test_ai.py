@@ -393,6 +393,7 @@ def test_openai_provider_serializes_and_parses_tool_calls() -> None:
     assert captured[0].headers["authorization"] == "Bearer sk-openai-test"
     body = json.loads(captured[0].content)
     assert body["model"] == "gpt-6-luna"
+    assert body["reasoning_effort"] == "none"
     assert body["tools"][0]["type"] == "function"
     assert len(res.tool_calls) == 1
     assert res.tool_calls[0].id == "call_456"
