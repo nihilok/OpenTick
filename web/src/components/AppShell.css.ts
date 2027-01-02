@@ -11,8 +11,11 @@ export const shell = style({
     "(max-width: 760px)": {
       display: "flex",
       flexDirection: "column",
-      height: "100dvh",
-      minHeight: "100dvh",
+      position: "fixed",
+      inset: 0,
+      width: "100%",
+      height: "100%",
+      minHeight: 0,
       overflow: "hidden",
     },
   },

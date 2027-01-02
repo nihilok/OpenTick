@@ -33,10 +33,13 @@ export const sheet = style({
   "@media": {
     "(max-width: 760px)": {
       maxWidth: "none",
+      maxHeight: "calc(100dvh - env(safe-area-inset-top, 0px) - 28px)",
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
       borderBottom: "none",
-      paddingBottom: "calc(20px + env(safe-area-inset-bottom))",
+      paddingTop: 0,
+      paddingBottom: "calc(20px + env(safe-area-inset-bottom, 0px))",
+      WebkitOverflowScrolling: "touch",
     },
   },
 });
@@ -46,6 +49,17 @@ export const header = style({
   alignItems: "center",
   justifyContent: "space-between",
   gap: vars.space.sm,
+  "@media": {
+    "(max-width: 760px)": {
+      position: "sticky",
+      top: 0,
+      zIndex: 2,
+      backgroundColor: vars.color.surface,
+      paddingTop: vars.space.md,
+      paddingBottom: vars.space.sm,
+      borderBottom: `1px solid ${vars.color.border}`,
+    },
+  },
 });
 
 export const heading = style({
