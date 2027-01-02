@@ -37,8 +37,10 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
     ToolDefinition(
         name="create_task",
         description=(
-            "Create a new task in OpenTick. Defaults to the Inbox list (if present) and "
-            "household visibility unless the user specifies otherwise."
+            "Create a new task or reminder in OpenTick (use for requests like 'remind me to...', "
+            "'remember to...', 'add a task', 'add a to-do', or adding items to a list). "
+            "Defaults to the Inbox list (if present) and household visibility unless the user "
+            "specifies otherwise."
         ),
         parameters_schema={
             "type": "object",
@@ -102,8 +104,10 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
     ToolDefinition(
         name="create_habit",
         description=(
-            "Create a new habit in OpenTick. Supports optional reminder_times in 24-hour HH:MM "
-            "format (e.g., morning -> '09:00', afternoon -> '14:00', evening -> '20:00')."
+            "Create or track a new habit or daily routine in OpenTick (use for 'track this as a "
+            "habit', 'new habit', 'build/break a habit'). Supports optional reminder_times in "
+            "24-hour HH:MM format (e.g., morning -> '09:00', afternoon -> '14:00', "
+            "evening -> '20:00')."
         ),
         parameters_schema={
             "type": "object",
@@ -148,7 +152,8 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
     ToolDefinition(
         name="log_time",
         description=(
-            "Log hours to an existing time tracker. Use mode='add' (default) to add hours to "
+            "Log hours or overtime to an existing OpenTick time tracker (use for 'log an hour "
+            "of...', 'log time', 'record overtime'). Use mode='add' (default) to add hours to "
             "what is already logged on that date, or mode='set' to replace the day's total."
         ),
         parameters_schema={
@@ -182,8 +187,9 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
     ToolDefinition(
         name="list_today_tasks",
         description=(
-            "Read-only: list the user's visible open tasks due today or overdue "
-            "(optionally including upcoming tasks due in the next 7 days)."
+            "Read-only: list the user's visible open tasks and reminders due today or overdue "
+            "in OpenTick (optionally including upcoming tasks due in the next 7 days). "
+            "Use for 'what tasks do I have today', 'what's due', 'my reminders'."
         ),
         parameters_schema={
             "type": "object",
@@ -199,7 +205,7 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
         name="get_habit_streaks",
         description=(
             "Read-only: return current streak, longest streak, and whether each visible habit "
-            "is done today."
+            "is done today in OpenTick (use for 'habit streaks', 'how are my habits doing')."
         ),
         parameters_schema={
             "type": "object",
@@ -209,8 +215,8 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
     ToolDefinition(
         name="get_time_summary",
         description=(
-            "Read-only: return total hours logged per visible time tracker for a given month "
-            "(defaults to the current month)."
+            "Read-only: return total hours and overtime logged per visible time tracker in "
+            "OpenTick for a given month (defaults to the current month)."
         ),
         parameters_schema={
             "type": "object",
