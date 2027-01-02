@@ -55,6 +55,7 @@ export function TasksView() {
   const qc = useQueryClient();
   const [selectedListId, setSelectedListId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<TaskStatus | "all">("open");
+  const [ownerFilter, setOwnerFilter] = useState<"mine" | "everyone">("mine");
 
   const [rawInput, setRawInput] = useState("");
   const [notes, setNotes] = useState("");
@@ -92,6 +93,15 @@ export function TasksView() {
   useLayoutEffect(() => {
     syncScroll();
   }, [rawInput]);
+
+  const meQuery = useQuery({
+    queryKey: ["auth-me"],
+    queryFn: async () => {
+      const { data, error } = await api.GET("/auth/me");
+      if (error) throw error;
+      return data;
+    },
+  });
 
   const membersQuery = useQuery({
     queryKey: ["household-members"],
@@ -138,10 +148,17 @@ export function TasksView() {
 
   const parsed = useMemo(() => parseQuickAdd(rawInput), [rawInput]);
 
+  const myUserId = meQuery.data?.user.id ?? null;
   const members = membersQuery.data ?? [];
   const lists = listsQuery.data ?? [];
   const tags = tagsQuery.data ?? [];
-  const tasks = tasksQuery.data ?? [];
+  const allTasks = tasksQuery.data ?? [];
+  const tasks =
+    ownerFilter === "mine" && myUserId
+      ? allTasks.filter(
+          (t) => t.assignee_id === myUserId || (!t.assignee_id && t.owner_id === myUserId),
+        )
+      : allTasks;
   const inboxList = lists.find((l) => l.name.trim().toLowerCase() === "inbox") ?? null;
   const listNameById = new Map(lists.map((l) => [l.id, l.name]));
   const listById = new Map(lists.map((l) => [l.id, l]));
@@ -539,6 +556,25 @@ export function TasksView() {
           >
             <SlidersHorizontal size={12} />
             Lists
+          </button>
+        </div>
+
+        <div className={ui.pillRow}>
+          <button
+            type="button"
+            className={ui.pill}
+            data-active={ownerFilter === "mine"}
+            onClick={() => setOwnerFilter("mine")}
+          >
+            Mine
+          </button>
+          <button
+            type="button"
+            className={ui.pill}
+            data-active={ownerFilter === "everyone"}
+            onClick={() => setOwnerFilter("everyone")}
+          >
+            Everyone
           </button>
         </div>
 
