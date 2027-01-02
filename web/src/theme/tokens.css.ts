@@ -158,6 +158,15 @@ globalStyle("button, input, select, textarea", {
   color: "inherit",
 });
 
+// Prevent iOS Safari from auto-zooming when focusing inputs with font-size < 16px.
+globalStyle("input, select, textarea", {
+  "@media": {
+    "(max-width: 760px)": {
+      fontSize: "16px !important",
+    },
+  },
+});
+
 globalStyle("::selection", {
   backgroundColor: vars.color.accentSoft,
   color: vars.color.text,
