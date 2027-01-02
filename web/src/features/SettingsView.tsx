@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, RefreshCw, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
-  API_BASE_URL,
   api,
+  getApiBaseUrl,
   getStoredToken,
   type ImportSummaryResponse,
   type Visibility,
@@ -192,7 +192,7 @@ export function SettingsView({ role }: SettingsViewProps) {
       form.append("file", file);
       const token = getStoredToken();
       const resp = await fetch(
-        `${API_BASE_URL}/imports/ticktick-csv?dry_run=${dryRun}&visibility=${visibility}`,
+        `${getApiBaseUrl()}/imports/ticktick-csv?dry_run=${dryRun}&visibility=${visibility}`,
         {
           method: "POST",
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,

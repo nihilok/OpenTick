@@ -2,19 +2,16 @@
 
 Guide for building, signing, and publishing the OpenTick Android APK to GitHub Releases.
 
-## Current mode: Personal / Family APK
+## Two build modes: Bundled (default) vs. Hosted (`CAP_SERVER_URL`)
 
-[web/capacitor.config.ts](../web/capacitor.config.ts) currently points the WebView directly at the hosted instance:
+[web/capacitor.config.ts](../web/capacitor.config.ts) supports both modes with no hardcoded server URL in the repo:
 
-```ts
-server: {
-  url: "https://opentick.jarv.dev",
-  cleartext: false,
-  allowNavigation: ["opentick.jarv.dev"],
-}
-```
-
-This means web UI and CSS changes deploy instantly to `pi3` with **no APK rebuild required**. You only need to publish a new APK when native code (`web/android/`), Capacitor plugins, icons, or splash screens change.
+- **Default / F-Droid / Self-hosters (bundled):** Omit `CAP_SERVER_URL`. Capacitor bundles `web/dist/` inside the APK and the login screen asks for a **Server URL**.
+- **Personal auto-updating (hosted):** Set `CAP_SERVER_URL` when running `cap sync`:
+  ```bash
+  CAP_SERVER_URL=https://opentick.jarv.dev npm run cap:sync
+  ```
+  The APK then loads your hosted frontend directly (so web UI deploys to `pi3` appear without rebuilding the APK) and uses `/api/v1` relative to that origin.
 
 ---
 

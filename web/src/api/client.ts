@@ -3,10 +3,69 @@ import createClient from "openapi-fetch";
 import type { components, paths } from "./schema";
 
 const TOKEN_STORAGE_KEY = "opentick.access_token";
+const SERVER_URL_STORAGE_KEY = "opentick.server_url";
 
-export const API_BASE_URL =
-  import.meta.env.VITE_API_URL?.replace(/\/$/, "") ||
-  (Capacitor.isNativePlatform() ? "https://opentick.jarv.dev/api/v1" : "/api/v1");
+export function normalizeServerUrl(raw: string): string {
+  let url = raw.trim().replace(/\/+$/, "");
+  if (!url) return "";
+  if (!/^https?:\/\//i.test(url)) {
+    url = `https://${url}`;
+  }
+  url = url.replace(/\/api\/v1\/?$/i, "").replace(/\/+$/, "");
+  return url;
+}
+
+export function getStoredServerUrl(): string | null {
+  const raw = localStorage.getItem(SERVER_URL_STORAGE_KEY);
+  return raw ? normalizeServerUrl(raw) : null;
+}
+
+export function isBundledNative(): boolean {
+  return Capacitor.isNativePlatform() && window.location.hostname === "localhost";
+}
+
+export function getApiBaseUrl(): string {
+  const stored = getStoredServerUrl();
+  if (stored) {
+    return `${stored}/api/v1`;
+  }
+  const envUrl = import.meta.env.VITE_API_URL?.replace(/\/$/, "");
+  if (envUrl) {
+    return envUrl;
+  }
+  if (isBundledNative()) {
+    return "";
+  }
+  return "/api/v1";
+}
+
+function createApiClient() {
+  const client = createClient<paths>({
+    baseUrl: getApiBaseUrl(),
+  });
+  client.use({
+    onRequest({ request }) {
+      const token = getStoredToken();
+      if (token) {
+        request.headers.set("Authorization", `Bearer ${token}`);
+      }
+      return request;
+    },
+  });
+  return client;
+}
+
+export let api = createApiClient();
+
+export function setStoredServerUrl(raw: string | null): void {
+  const normalized = raw ? normalizeServerUrl(raw) : "";
+  if (normalized) {
+    localStorage.setItem(SERVER_URL_STORAGE_KEY, normalized);
+  } else {
+    localStorage.removeItem(SERVER_URL_STORAGE_KEY);
+  }
+  api = createApiClient();
+}
 
 export type AuthMeResponse = components["schemas"]["AuthMeResponse"];
 export type HouseholdMemberResponse = components["schemas"]["HouseholdMemberResponse"];
@@ -32,20 +91,6 @@ export function setStoredToken(token: string | null): void {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
   }
 }
-
-export const api = createClient<paths>({
-  baseUrl: API_BASE_URL,
-});
-
-api.use({
-  onRequest({ request }) {
-    const token = getStoredToken();
-    if (token) {
-      request.headers.set("Authorization", `Bearer ${token}`);
-    }
-    return request;
-  },
-});
 
 export function todayIsoDate(): string {
   const now = new Date();

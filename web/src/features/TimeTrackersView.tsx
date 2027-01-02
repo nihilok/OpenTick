@@ -12,7 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { API_BASE_URL, api, getStoredToken, todayIsoDate, type Visibility } from "../api/client";
+import { api, getApiBaseUrl, getStoredToken, todayIsoDate, type Visibility } from "../api/client";
 import type { components } from "../api/schema";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import * as ui from "../components/ui.css";
@@ -67,7 +67,7 @@ function lastFullMonthRange(): { start: string; end: string; label: string } {
 
 async function downloadAuthedFile(path: string, fallbackName: string): Promise<string> {
   const token = getStoredToken();
-  const resp = await fetch(`${API_BASE_URL}${path}`, {
+  const resp = await fetch(`${getApiBaseUrl()}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   if (!resp.ok) throw new Error(`Export failed (HTTP ${resp.status})`);

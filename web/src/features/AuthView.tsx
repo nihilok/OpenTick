@@ -1,6 +1,14 @@
 import { CheckSquare } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { API_BASE_URL, api, setStoredToken } from "../api/client";
+import {
+  api,
+  getApiBaseUrl,
+  getStoredServerUrl,
+  isBundledNative,
+  normalizeServerUrl,
+  setStoredServerUrl,
+  setStoredToken,
+} from "../api/client";
 import * as s from "./AuthView.css";
 
 interface AuthViewProps {
@@ -8,6 +16,8 @@ interface AuthViewProps {
 }
 
 export function AuthView({ onSignedIn }: AuthViewProps) {
+  const showServerField = isBundledNative();
+  const [serverUrl, setServerUrl] = useState(() => getStoredServerUrl() ?? "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -16,6 +26,22 @@ export function AuthView({ onSignedIn }: AuthViewProps) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (showServerField) {
+      const normalized = normalizeServerUrl(serverUrl);
+      if (!normalized) {
+        setError("Enter your OpenTick server URL.");
+        return;
+      }
+      try {
+        new URL(normalized);
+      } catch {
+        setError("Enter a valid server URL (e.g. https://opentick.example.com).");
+        return;
+      }
+      setStoredServerUrl(normalized);
+    }
+
     setLoading(true);
     try {
       const { data, error: apiErr } = await api.POST("/auth/login", {
@@ -29,7 +55,7 @@ export function AuthView({ onSignedIn }: AuthViewProps) {
       onSignedIn();
     } catch (err) {
       const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
-      setError(`Could not reach ${API_BASE_URL}.${detail}`);
+      setError(`Could not reach ${getApiBaseUrl() || "the server"}.${detail}`);
     } finally {
       setLoading(false);
     }
@@ -49,6 +75,23 @@ export function AuthView({ onSignedIn }: AuthViewProps) {
         </div>
 
         <form className={s.form} onSubmit={handleSubmit}>
+          {showServerField && (
+            <label className={s.field}>
+              <span className={s.label}>Server URL</span>
+              <input
+                type="url"
+                className={s.input}
+                value={serverUrl}
+                onChange={(e) => setServerUrl(e.target.value)}
+                placeholder="https://opentick.example.com"
+                autoComplete="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+              />
+            </label>
+          )}
+
           <label className={s.field}>
             <span className={s.label}>Email</span>
             <input

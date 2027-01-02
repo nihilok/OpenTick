@@ -90,7 +90,7 @@ public final class ReminderStore {
 
     public static String getApiUrl(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_API_URL, "https://opentick.jarv.dev/api/v1");
+                .getString(KEY_API_URL, "");
     }
 
     public static String getToken(Context context) {
@@ -226,7 +226,7 @@ public final class ReminderStore {
         }
         String apiUrl = getApiUrl(context);
         String token = getToken(context);
-        if (token == null || token.isEmpty()) return;
+        if (apiUrl.isEmpty() || token == null || token.isEmpty()) return;
 
         String habitId = extractHabitId(taskId);
         IO_EXECUTOR.execute(() -> {
@@ -269,7 +269,7 @@ public final class ReminderStore {
 
         String apiUrl = getApiUrl(context);
         String token = getToken(context);
-        if (token == null || token.isEmpty()) return;
+        if (apiUrl.isEmpty() || token == null || token.isEmpty()) return;
 
         IO_EXECUTOR.execute(() -> {
             try {

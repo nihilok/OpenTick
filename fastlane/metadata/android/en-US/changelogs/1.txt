@@ -1,0 +1,1 @@
+Initial self-hosted Android release with configurable server URL, tasks, Eisenhower matrix, habits, calendar, Pomodoro focus timer, time trackers, and native reminders.

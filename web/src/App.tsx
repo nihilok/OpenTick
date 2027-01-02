@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { API_BASE_URL, api, getStoredToken, setStoredToken } from "./api/client";
+import { api, getApiBaseUrl, getStoredToken, setStoredToken } from "./api/client";
 import { AppShell, type NavTab } from "./components/AppShell";
 import { AuthView } from "./features/AuthView";
 import { CalendarView } from "./features/CalendarView";
@@ -54,8 +54,10 @@ export function App() {
   useEffect(() => {
     if (!hasToken || !isNativeAndroid()) return;
     const token = getStoredToken();
-    if (token) {
-      void configureNativeReminderAuth(API_BASE_URL, token);
+    const apiBaseUrl = getApiBaseUrl();
+    if (token && apiBaseUrl) {
+      const absoluteApiUrl = new URL(apiBaseUrl, window.location.origin).toString();
+      void configureNativeReminderAuth(absoluteApiUrl, token);
     }
   }, [hasToken]);
 

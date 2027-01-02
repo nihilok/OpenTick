@@ -1,0 +1,14 @@
+OpenTick is an open-source, self-hosted personal and household planner built as a privacy-first alternative to TickTick.
+
+Connect this app to your own OpenTick server to manage everything in one calm workspace:
+
+* Tasks & Lists — Organize tasks with due dates, times, priorities, repeat rules, visibility controls (personal or household), and smart Inbox sorting.
+* Eisenhower Matrix — Focus on what matters across Q1–Q4 quadrants with drag-and-drop reprioritization.
+* Habits — Track daily habits, streaks, and multiple reminder alerts per day with quick Done/Snooze actions.
+* Calendar — View scheduled tasks alongside synced Google Calendars in Month, Week, and Agenda views.
+* Focus (Pomodoro) — Built-in focus timer with customizable intervals and optional task or time-tracker logging.
+* Time Trackers — Track hours across multiple independent trackers with monthly totals, bulk entry, JSON backup/restore, and Excel (.xlsx) export.
+* Exact Alarms & Bottom-Sheet Reminders — Native Android reminders with Done and Snooze actions so you stay on top of deadlines.
+* Customizable Mobile Navigation — Pin your favorite 2–4 tabs to the bottom bar.
+
+Requires a self-hosted OpenTick backend (MIT licensed). No ads, no tracking, and no third-party cloud lock-in.
