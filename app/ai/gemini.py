@@ -26,14 +26,15 @@ def _to_gemini_contents(messages: list[AgentMessage]) -> list[dict[str, Any]]:
             if msg.text:
                 parts.append({"text": msg.text})
             for call in msg.tool_calls:
-                parts.append(
-                    {
-                        "functionCall": {
-                            "name": call.name,
-                            "args": call.arguments,
-                        }
+                part: dict[str, Any] = {
+                    "functionCall": {
+                        "name": call.name,
+                        "args": call.arguments,
                     }
-                )
+                }
+                if call.thought_signature:
+                    part["thoughtSignature"] = call.thought_signature
+                parts.append(part)
             if parts:
                 contents.append({"role": "model", "parts": parts})
         elif msg.role == "tool":
@@ -161,11 +162,14 @@ class GeminiProvider:
             if isinstance(fc, dict) and isinstance(fc.get("name"), str):
                 raw_args = fc.get("args")
                 args = raw_args if isinstance(raw_args, dict) else {}
+                raw_sig = part.get("thoughtSignature")
+                sig = raw_sig if isinstance(raw_sig, str) else None
                 tool_calls.append(
                     ToolCall(
                         id=str(uuid.uuid7()),
                         name=fc["name"],
                         arguments=args,
+                        thought_signature=sig,
                     )
                 )
 

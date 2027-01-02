@@ -65,8 +65,9 @@ def test_gemini_provider_serializes_tools_and_parses_function_call() -> None:
                                 {
                                     "functionCall": {
                                         "name": "create_task",
-                                        "args": {"title": "Buy milk", "urgency": 1},
-                                    }
+                                        "args": {"title": "Buy milk", "urgency": True},
+                                    },
+                                    "thoughtSignature": "sig-abc-123",
                                 }
                             ]
                         }
@@ -105,7 +106,8 @@ def test_gemini_provider_serializes_tools_and_parses_function_call() -> None:
 
     assert len(res.tool_calls) == 1
     assert res.tool_calls[0].name == "create_task"
-    assert res.tool_calls[0].arguments == {"title": "Buy milk", "urgency": 1}
+    assert res.tool_calls[0].arguments == {"title": "Buy milk", "urgency": True}
+    assert res.tool_calls[0].thought_signature == "sig-abc-123"
     assert res.usage == {"input_tokens": 120, "output_tokens": 18}
 
 
