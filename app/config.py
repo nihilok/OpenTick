@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     vapid_private_key: str = ""
     vapid_subject: str = "mailto:admin@localhost"
     opentick_encryption_key: str = ""
+    opentick_public_url: str = ""
+    opentick_oauth_client_id: str = ""
+    opentick_oauth_client_secret: str = ""
 
     @property
     def cors_origin_list(self) -> list[str]:
