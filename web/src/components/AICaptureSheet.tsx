@@ -14,6 +14,7 @@ import {
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import { isNativeAndroid, recognizeNativeSpeech } from "../native/reminders";
 import * as s from "./AICaptureSheet.css";
 import type { NavTab } from "./AppShell";
 import * as ui from "./ui.css";
@@ -66,7 +67,8 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const speechSupported = getSpeechRecognitionCtor() !== null;
+  const isAndroid = isNativeAndroid();
+  const speechSupported = isAndroid || getSpeechRecognitionCtor() !== null;
 
   const settingsQuery = useQuery({
     queryKey: ["ai-settings"],
@@ -97,6 +99,25 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
   }, []);
 
   function toggleListening() {
+    if (isAndroid) {
+      if (listening) return;
+      setError(null);
+      setListening(true);
+      void recognizeNativeSpeech(navigator.language || "en-GB")
+        .then((transcript) => {
+          if (transcript.trim()) {
+            setText(transcript.trim());
+          }
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : "Voice recognition failed.";
+          setError(msg);
+        })
+        .finally(() => {
+          setListening(false);
+        });
+      return;
+    }
     if (listening) {
       recognitionRef.current?.stop();
       setListening(false);
@@ -117,6 +138,9 @@ export function AICaptureSheet({ onClose, onNavigate }: AICaptureSheetProps) {
       setText(parts.join(" ").trim());
     };
     rec.onerror = () => {
+      setError(
+        "Voice input unavailable in this browser. Try typing or use the updated Android app.",
+      );
       setListening(false);
     };
     rec.onend = () => {

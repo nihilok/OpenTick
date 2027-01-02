@@ -36,6 +36,7 @@ interface ReminderOverlayPlugin {
     mimeType: string;
     base64: string;
   }): Promise<{ uri: string; filename: string }>;
+  recognizeSpeech(opts?: { lang?: string }): Promise<{ text: string }>;
 }
 
 export const ReminderOverlay = registerPlugin<ReminderOverlayPlugin>("ReminderOverlay");
@@ -159,4 +160,9 @@ export async function requestNativeNotificationPermission(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export async function recognizeNativeSpeech(lang?: string): Promise<string> {
+  const result = await ReminderOverlay.recognizeSpeech({ lang: lang || "en-GB" });
+  return result.text ?? "";
 }
