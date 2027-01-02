@@ -16,6 +16,7 @@ import {
   requestNativeNotificationPermission,
 } from "../native/reminders";
 import { AISettingsCard } from "./AISettingsCard";
+import { HouseholdMembersCard } from "./HouseholdMembersCard";
 import * as s from "./SettingsView.css";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -450,6 +451,7 @@ export function SettingsView({ role }: SettingsViewProps) {
       </section>
 
       <AISettingsCard role={role} />
+      <HouseholdMembersCard role={role} />
     </div>
   );
 }

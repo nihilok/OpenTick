@@ -119,8 +119,26 @@ export interface paths {
         /** List Members */
         get: operations["list_members_household_members_get"];
         put?: never;
-        post?: never;
+        /** Add Member */
+        post: operations["add_member_household_members_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/household/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Member */
+        delete: operations["remove_member_household_members__user_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1090,6 +1108,24 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** HouseholdMemberCreate */
+        HouseholdMemberCreate: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /** Password */
+            password: string;
+            /**
+             * Role
+             * @default member
+             * @enum {string}
+             */
+            role: "owner" | "member";
+        };
         /** HouseholdMemberResponse */
         HouseholdMemberResponse: {
             /**
@@ -1877,6 +1913,72 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HouseholdMemberResponse"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_member_household_members_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HouseholdMemberCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseholdMemberResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_household_members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

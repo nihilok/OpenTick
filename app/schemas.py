@@ -51,6 +51,13 @@ class HouseholdMemberResponse(BaseModel):
     joined_at: dt.datetime
 
 
+class HouseholdMemberCreate(BaseModel):
+    email: EmailStr
+    display_name: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=8, max_length=256)
+    role: Literal["owner", "member"] = "member"
+
+
 class HealthResponse(BaseModel):
     status: str
 
