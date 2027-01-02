@@ -1,7 +1,7 @@
 # OpenTick Backend PRD — Agent Spec (v3: Option 2 + Option 3 Seams)
 
-> **Stack:** Python 3.14 · SQLAlchemy 2.1 (`psycopg` 3) · PostgreSQL 18  
-> **Tenancy:** Option 2 (Household / Invite-Only Self-Hosted, no public sign-up)  
+> **Stack:** Python 3.14 · SQLAlchemy 2.1 (`psycopg` 3) · PostgreSQL 18
+> **Tenancy:** Option 2 (Household / Invite-Only Self-Hosted, no public sign-up)
 > **Active Scope:** Habits Engine (private-by-default), Eisenhower Matrix (STORED quadrant), Composite Same-Household FKs, Google Calendar Two-Way Bridge, Skylight Adapter (pyskylight), TickTick CSV Importer, Sync Outbox Worker (SKIP LOCKED)
 
 ## 01. Auth & Household DDL (PG 18)

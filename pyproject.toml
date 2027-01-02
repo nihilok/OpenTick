@@ -2,7 +2,7 @@
 name = "opentick"
 version = "0.1.0"
 description = "Self-hosted household task, habit, and Eisenhower Matrix backend"
-readme = "docs/BACKEND_PRD.md"
+readme = "README.md"
 license = "MIT"
 requires-python = ">=3.14"
 dependencies = [

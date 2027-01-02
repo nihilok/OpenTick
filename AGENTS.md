@@ -1,6 +1,6 @@
 # AGENTS.md — OpenTick Backend
 
-Source of truth for architecture and contracts: [docs/BACKEND_PRD.md](docs/BACKEND_PRD.md).
+Source of truth for architecture and contracts: [docs/specs/BACKEND_PRD.md](docs/specs/BACKEND_PRD.md).
 
 ## Stack & Hard Constraints
 - **Python 3.14** standard build (not `3.14t`). **Do not** add `from __future__ import annotations`.

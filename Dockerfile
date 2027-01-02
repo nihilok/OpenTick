@@ -12,7 +12,7 @@ RUN uv sync --frozen --no-dev --extra skylight --no-install-project
 
 COPY app ./app
 COPY migrations ./migrations
-COPY docs/BACKEND_PRD.md ./docs/BACKEND_PRD.md
+COPY README.md ./README.md
 RUN uv sync --frozen --no-dev --extra skylight
 
 EXPOSE 8000
