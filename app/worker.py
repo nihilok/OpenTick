@@ -570,6 +570,9 @@ def pull_task_adapter_updates(
             new_status = "done" if remote.completed else "open"
 
             if link is None:
+                # Never import historical already-completed tasks on initial sync.
+                if remote.completed:
+                    continue
                 payload_hash = compute_task_payload_hash(
                     title=remote.title,
                     notes=remote.notes,

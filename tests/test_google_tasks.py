@@ -229,3 +229,17 @@ def test_worker_pull_trips_auth_circuit_breaker(db_session: Session) -> None:
     )
     db_session.refresh(conn)
     assert conn.auth_state == "needs_reauth"
+
+
+def test_worker_pull_skips_unlinked_completed_tasks(db_session: Session) -> None:
+    hh, _user, _inbox, _conn = _seed_household(db_session)
+    old_done = RemoteTask(
+        remote_id="gt-old-done",
+        title="Old task from 2016",
+        completed=True,
+    )
+    pull_task_adapter_updates(
+        db_session,
+        pull_resolver=lambda _c: _FakePullAdapter([old_done]),
+    )
+    assert db_session.execute(select(Task).where(Task.household_id == hh.id)).scalars().all() == []
