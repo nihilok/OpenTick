@@ -132,6 +132,8 @@ export function TasksView() {
 
   const tasksQuery = useQuery({
     queryKey: ["tasks", selectedListId, statusFilter],
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const { data, error } = await api.GET("/tasks", {
         params: {

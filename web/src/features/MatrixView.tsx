@@ -34,6 +34,8 @@ export function MatrixView() {
 
   const matrixQuery = useQuery({
     queryKey: ["matrix"],
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const { data, error } = await api.GET("/matrix");
       if (error) throw error;

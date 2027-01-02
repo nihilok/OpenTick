@@ -204,6 +204,8 @@ export function CalendarView() {
 
   const tasksQuery = useQuery({
     queryKey: ["tasks", "open"],
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
     queryFn: async () => {
       const { data, error } = await api.GET("/tasks", {
         params: { query: { status: "open" } },
