@@ -597,10 +597,202 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ai/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Ai Settings */
+        get: operations["list_ai_settings_ai_settings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/settings/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upsert Ai Setting */
+        put: operations["upsert_ai_setting_ai_settings__provider__put"];
+        post?: never;
+        /** Delete Ai Setting */
+        delete: operations["delete_ai_setting_ai_settings__provider__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/settings/{provider}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Ai Setting */
+        post: operations["test_ai_setting_ai_settings__provider__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/capture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ai Capture */
+        post: operations["ai_capture_ai_capture_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AIActionReceipt */
+        AIActionReceipt: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create_task" | "create_habit" | "log_time";
+            /** Summary */
+            summary: string;
+            /**
+             * Entity Id
+             * Format: uuid
+             */
+            entity_id: string;
+            /** Tracker Id */
+            tracker_id?: string | null;
+            /** Entry Date */
+            entry_date?: string | null;
+            /** Previous Hours */
+            previous_hours?: number | null;
+            /** Previous Note */
+            previous_note?: string | null;
+            /**
+             * Created New
+             * @default true
+             */
+            created_new: boolean;
+        };
+        /** AICaptureMessage */
+        AICaptureMessage: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Text */
+            text: string;
+        };
+        /** AICaptureRequest */
+        AICaptureRequest: {
+            /** Text */
+            text: string;
+            /** Provider */
+            provider?: ("gemini" | "anthropic" | "openai") | null;
+            /** History */
+            history?: components["schemas"]["AICaptureMessage"][];
+        };
+        /** AICaptureResponse */
+        AICaptureResponse: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "gemini" | "anthropic" | "openai";
+            /** Model */
+            model: string;
+            /** Reply */
+            reply: string;
+            /** Actions */
+            actions?: components["schemas"]["AIActionReceipt"][];
+            /**
+             * Needs Clarification
+             * @default false
+             */
+            needs_clarification: boolean;
+        };
+        /** AISettingResponse */
+        AISettingResponse: {
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "gemini" | "anthropic" | "openai";
+            /** Model */
+            model: string;
+            /** Default Model */
+            default_model: string;
+            /** Has Api Key */
+            has_api_key: boolean;
+            /** Api Key Hint */
+            api_key_hint: string;
+            /** Share With Household */
+            share_with_household: boolean;
+            /**
+             * Is Shared From Household
+             * @default false
+             */
+            is_shared_from_household: boolean;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** AISettingTestResponse */
+        AISettingTestResponse: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "gemini" | "anthropic" | "openai";
+            /** Model */
+            model: string;
+            /** Message */
+            message: string;
+        };
+        /** AISettingUpsert */
+        AISettingUpsert: {
+            /** Api Key */
+            api_key?: string | null;
+            /** Model */
+            model?: string | null;
+            /** Share With Household */
+            share_with_household?: boolean | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
+        /** AISettingsListResponse */
+        AISettingsListResponse: {
+            /** Encryption Configured */
+            encryption_configured: boolean;
+            /** Providers */
+            providers: components["schemas"]["AISettingResponse"][];
+        };
         /** AuthMeResponse */
         AuthMeResponse: {
             user: components["schemas"]["UserResponse"];
@@ -3016,6 +3208,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ai_settings_ai_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingsListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_ai_setting_ai_settings__provider__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                provider: "gemini" | "anthropic" | "openai";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AISettingUpsert"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_ai_setting_ai_settings__provider__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                provider: "gemini" | "anthropic" | "openai";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_ai_setting_ai_settings__provider__test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path: {
+                provider: "gemini" | "anthropic" | "openai";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AISettingTestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_capture_ai_capture_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Household-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AICaptureRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AICaptureResponse"];
                 };
             };
             /** @description Validation Error */

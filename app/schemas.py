@@ -14,6 +14,7 @@ HabitTargetType = Literal["boolean", "numeric"]
 HabitLogStatus = Literal["done", "skipped", "missed"]
 IntegrationProvider = Literal["skylight", "google_calendar"]
 IntegrationAuthState = Literal["ok", "needs_reauth", "disabled"]
+AIProviderName = Literal["gemini", "anthropic", "openai"]
 
 
 class LoginRequest(BaseModel):
@@ -363,3 +364,63 @@ class TimeEntryImportItem(BaseModel):
 
 class TimeEntryImportResponse(BaseModel):
     imported_count: int
+
+
+class AISettingUpsert(BaseModel):
+    api_key: str | None = Field(default=None, min_length=1, max_length=500)
+    model: str | None = Field(default=None, max_length=200)
+    share_with_household: bool | None = None
+    enabled: bool | None = None
+
+
+class AISettingResponse(BaseModel):
+    provider: AIProviderName
+    model: str
+    default_model: str
+    has_api_key: bool
+    api_key_hint: str
+    share_with_household: bool
+    is_shared_from_household: bool = False
+    enabled: bool
+
+
+class AISettingsListResponse(BaseModel):
+    encryption_configured: bool
+    providers: list[AISettingResponse]
+
+
+class AISettingTestResponse(BaseModel):
+    ok: bool
+    provider: AIProviderName
+    model: str
+    message: str
+
+
+class AIActionReceipt(BaseModel):
+    action: Literal["create_task", "create_habit", "log_time"]
+    summary: str
+    entity_id: uuid.UUID
+    tracker_id: uuid.UUID | None = None
+    entry_date: dt.date | None = None
+    previous_hours: float | None = None
+    previous_note: str | None = None
+    created_new: bool = True
+
+
+class AICaptureMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class AICaptureRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    provider: AIProviderName | None = None
+    history: list[AICaptureMessage] = Field(default_factory=list, max_length=6)
+
+
+class AICaptureResponse(BaseModel):
+    provider: AIProviderName
+    model: str
+    reply: str
+    actions: list[AIActionReceipt] = Field(default_factory=list)
+    needs_clarification: bool = False

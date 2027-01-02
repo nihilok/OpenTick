@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   Timer,
   Volume2,
@@ -19,6 +20,8 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import type { AuthMeResponse } from "../api/client";
 import { isSoundEnabled, setSoundEnabled } from "../theme/sound";
+import { AICaptureSheet } from "./AICaptureSheet";
+import * as aiStyles from "./AICaptureSheet.css";
 import * as s from "./AppShell.css";
 
 export type NavTab = "tasks" | "matrix" | "calendar" | "habits" | "time" | "focus" | "settings";
@@ -78,7 +81,19 @@ export function AppShell({
   const [mobilePins, setMobilePins] = useState<NavTab[]>(loadMobilePins);
   const [moreOpen, setMoreOpen] = useState(false);
   const [customizing, setCustomizing] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
   const initial = (me.user.display_name || "U").trim().charAt(0).toUpperCase();
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setAiOpen((open) => !open);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem(MOBILE_NAV_STORAGE_KEY, JSON.stringify(mobilePins));
@@ -354,6 +369,18 @@ export function AppShell({
           </div>
         </div>
       )}
+
+      <button
+        type="button"
+        className={aiStyles.fab}
+        aria-label="AI Quick Capture (Cmd/Ctrl+K)"
+        title="AI Quick Capture (Cmd/Ctrl+K)"
+        onClick={() => setAiOpen(true)}
+      >
+        <Sparkles size={21} />
+      </button>
+
+      {aiOpen && <AICaptureSheet onClose={() => setAiOpen(false)} onNavigate={onTabChange} />}
     </div>
   );
 }

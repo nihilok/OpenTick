@@ -463,3 +463,50 @@ class TimeEntry(Base):
     entry_date: Mapped[dt.date] = mapped_column(Date, nullable=False)
     hours: Mapped[decimal.Decimal] = mapped_column(Numeric, nullable=False)
     note: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+
+
+class UserAISettings(Base):
+    __tablename__ = "user_ai_settings"
+    __table_args__ = (
+        CheckConstraint(
+            "provider IN ('gemini', 'anthropic', 'openai')",
+            name="ck_user_ai_settings_provider",
+        ),
+        UniqueConstraint(
+            "household_id",
+            "user_id",
+            "provider",
+            name="uq_user_ai_settings_hh_user_provider",
+        ),
+        Index("idx_user_ai_settings_hh_provider", "household_id", "provider"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=_new_uuid7)
+    household_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("households.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    provider: Mapped[str] = mapped_column(Text, nullable=False)
+    model: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    api_key_encrypted: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    api_key_hint: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    share_with_household: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: dt.datetime.now(dt.UTC),
+        server_default=func.now(),
+    )
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: dt.datetime.now(dt.UTC),
+        server_default=func.now(),
+    )

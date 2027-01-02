@@ -15,6 +15,7 @@ import {
   ReminderOverlay,
   requestNativeNotificationPermission,
 } from "../native/reminders";
+import { AISettingsCard } from "./AISettingsCard";
 import * as s from "./SettingsView.css";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
@@ -447,6 +448,8 @@ export function SettingsView({ role }: SettingsViewProps) {
           </div>
         )}
       </section>
+
+      <AISettingsCard role={role} />
     </div>
   );
 }

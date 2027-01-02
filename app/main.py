@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.routers import (
+    ai,
     auth,
     calendar,
     habits,
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
     app.include_router(integrations.router)
     app.include_router(push.router)
     app.include_router(time_trackers.router)
+    app.include_router(ai.router)
     # NOTE: POST /auth/register is intentionally NOT mounted when ALLOW_PUBLIC_SIGNUP=false.
     return app
 

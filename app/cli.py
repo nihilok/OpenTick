@@ -12,7 +12,7 @@ from app.adapters.skylight import _parse_secret
 from app.adapters.skylight_auth import DEFAULT_TOKEN_PATH, interactive_mfa_login
 from app.db import get_session_factory
 from app.models import Household, HouseholdMember, IntegrationConnection, User
-from app.security import hash_password
+from app.security import generate_encryption_key, hash_password
 
 cli = typer.Typer(name="opentick", help="OpenTick household admin CLI.")
 
@@ -157,3 +157,9 @@ def gcal_auth(
         prompt_input=lambda msg: str(typer.prompt(msg)),
     )
     typer.echo(f"Saved Google Calendar OAuth tokens to {saved}")
+
+
+@cli.command("generate-key")
+def generate_key() -> None:
+    """Generate a Fernet encryption key for OPENTICK_ENCRYPTION_KEY."""
+    typer.echo(generate_encryption_key())
