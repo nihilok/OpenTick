@@ -54,14 +54,12 @@ TOOL_DEFINITIONS: list[ToolDefinition] = [
                     "description": "Use 'private' only for a personal/private task.",
                 },
                 "urgency": {
-                    "type": "integer",
-                    "enum": [0, 1],
-                    "description": "1 if urgent / time-sensitive, else 0.",
+                    "type": "boolean",
+                    "description": "True if urgent / time-sensitive, else false.",
                 },
                 "importance": {
-                    "type": "integer",
-                    "enum": [0, 1],
-                    "description": "1 if important / high impact, else 0.",
+                    "type": "boolean",
+                    "description": "True if important / high impact, else false.",
                 },
                 "due_date": {
                     "type": "string",
@@ -311,8 +309,8 @@ def _exec_create_task(
     if visibility not in ("household", "private"):
         visibility = "household"
 
-    urgency = 1 if int(args.get("urgency") or 0) else 0
-    importance = 1 if int(args.get("importance") or 0) else 0
+    urgency = 1 if bool(args.get("urgency")) else 0
+    importance = 1 if bool(args.get("importance")) else 0
     due_date = _parse_iso_date(args.get("due_date"))
     due_time = _parse_hhmm(args.get("due_time"))
 

@@ -138,6 +138,18 @@ def test_gemini_provider_maps_http_errors() -> None:
     assert exc_429.value.status_code == 429
 
 
+def test_tool_definitions_use_string_enums_only() -> None:
+    from app.ai.tools import TOOL_DEFINITIONS
+
+    for tool in TOOL_DEFINITIONS:
+        props = tool.parameters_schema.get("properties", {})
+        for prop_name, prop_schema in props.items():
+            if "enum" in prop_schema:
+                assert all(isinstance(v, str) for v in prop_schema["enum"]), (
+                    f"{tool.name}.{prop_name} enum must contain strings only for Gemini compat"
+                )
+
+
 def test_resolve_list_and_tracker_helpers() -> None:
     inbox = TaskList(
         id=uuid.uuid7(),
