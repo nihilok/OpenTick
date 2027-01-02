@@ -56,6 +56,8 @@ def _task_to_remote(item: dict[str, Any]) -> RemoteTask | None:
     notes = str(body_obj.get("content") or "") if isinstance(body_obj, dict) else ""
     status = str(item.get("status") or "").strip()
     due_date, due_time = _parse_graph_due(item.get("dueDateTime"))
+    if due_date is None and item.get("reminderDateTime"):
+        due_date, due_time = _parse_graph_due(item.get("reminderDateTime"))
     updated_at = _parse_iso_dt(item.get("lastModifiedDateTime"))
     return RemoteTask(
         remote_id=remote_id,
@@ -91,6 +93,12 @@ def _payload_to_graph_body(payload: dict[str, Any]) -> dict[str, Any]:
             "dateTime": f"{due_date.strip()[:10]}T{time_part}",
             "timeZone": "UTC",
         }
+        if isinstance(due_time, str) and len(due_time.strip()) >= 5:
+            body["isReminderOn"] = True
+            body["reminderDateTime"] = {
+                "dateTime": f"{due_date.strip()[:10]}T{time_part}",
+                "timeZone": "UTC",
+            }
     else:
         body["dueDateTime"] = None
     return body

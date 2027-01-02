@@ -137,6 +137,8 @@ def test_ms_todo_adapter_outbound_and_lists() -> None:
         "status": "notStarted",
         "importance": "high",
         "dueDateTime": {"dateTime": "2027-01-04T17:30:00.0000000", "timeZone": "UTC"},
+        "isReminderOn": True,
+        "reminderDateTime": {"dateTime": "2027-01-04T17:30:00.0000000", "timeZone": "UTC"},
     }
 
     adapter.complete("ms-task-1")
@@ -225,6 +227,37 @@ def test_ms_todo_delta_pull_persists_link_and_handles_removed(db_session: Sessio
     assert db_session.execute(select(ExternalLink)).scalars().all() == []
     db_session.refresh(conn)
     assert conn.config_json["delta_link"].endswith("token=def")
+
+
+def test_ms_todo_falls_back_to_reminder_datetime() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "value": [
+                    {
+                        "id": "ms-rem-1",
+                        "title": "Buy milk",
+                        "status": "notStarted",
+                        "isReminderOn": True,
+                        "reminderDateTime": {
+                            "dateTime": "2027-01-03T16:00:00.0000000",
+                            "timeZone": "UTC",
+                        },
+                    }
+                ]
+            },
+        )
+
+    adapter = MicrosoftToDoAdapter(
+        config_json={"remote_list_id": "ms-list-1"},
+        token_loader=lambda: "tok",
+        transport=httpx.MockTransport(handler),
+    )
+    items = adapter.pull_changes()
+    assert len(items) == 1
+    assert items[0].due_date == dt.date(2027, 1, 3)
+    assert items[0].due_time == dt.time(16, 0)
 
 
 def test_ms_todo_adapter_auth_error() -> None:
